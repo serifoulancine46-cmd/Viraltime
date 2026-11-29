@@ -1092,12 +1092,26 @@ async function loadPersonalHoursAnalysis(){
 
     personalHoursAnalysis.replaceChildren();
 
+    // ORDRE DES JOURS : LUNDI À DIMANCHE
+    const orderedDays=[1,2,3,4,5,6,0];
+
+    // NOMBRE DE JOURS AVEC UNE ANALYSE PERSONNALISÉE
+    const personalizedDays=orderedDays.filter(day=>{
+      const dayData=dailyGroups.get(day);
+      return Array.from(dayData.slots.values()).some(slot=>slot.statsCount>=2);
+    }).length;
+
+    // LES AUTRES JOURS UTILISENT LE CRÉNEAU DE RÉFÉRENCE
+    const referenceDays=7-personalizedDays;
+
     // RÉSUMÉ GÉNÉRAL
     const summary=document.createElement('div');summary.className='hours-result';
     summary.appendChild(createTextElement('h3','📊 Résumé de ton analyse'));
     summary.appendChild(createTextElement('p','Publications confirmées analysées : '+analyzedCount));
     summary.appendChild(createTextElement('p','Publications avec statistiques : '+statsCount));
-    summary.appendChild(createTextElement('p','Créneau de référence quotidien : 06h00 – 08h00','hours-note'));
+    summary.appendChild(createTextElement('p','Jours avec une analyse personnalisée : '+personalizedDays+'/7'));
+    summary.appendChild(createTextElement('p','Jours utilisant les horaires de référence : '+referenceDays+'/7'));
+    summary.appendChild(createTextElement('p','Une analyse personnalisée nécessite au moins deux publications avec statistiques dans le même jour et le même créneau.','hours-note'));
     summary.appendChild(createTextElement('p','Heure de Côte d’Ivoire (UTC+0) · Analyse séparée pour chaque jour.','hours-note'));
     if(excludedUnknownTime>0){
       summary.appendChild(createTextElement('p',excludedUnknownTime+' ancienne(s) vidéo(s) non utilisée(s) pour l’analyse horaire, car leur heure réelle n’est pas connue.','hours-note'));
@@ -1109,8 +1123,6 @@ async function loadPersonalHoursAnalysis(){
     personalHoursAnalysis.appendChild(createTextElement('h3','🕒 Analyse quotidienne des créneaux'));
 
     // AFFICHER LES SEPT JOURS, DU LUNDI AU DIMANCHE
-    const orderedDays=[1,2,3,4,5,6,0];
-
     orderedDays.forEach(day=>{
       const dayData=dailyGroups.get(day);
       const slots=Array.from(dayData.slots.values()).sort((a,b)=>a.startHour-b.startHour);
@@ -1139,7 +1151,8 @@ async function loadPersonalHoursAnalysis(){
 
       if(eligibleSlots.length>0){
         const best=eligibleSlots[0];
-        recommendation.appendChild(createTextElement('strong','🎯 Meilleur horaire recommandé pour '+dayName+' :'));
+        recommendation.appendChild(createTextElement('strong','📊 Analyse de tes performances'));
+        recommendation.appendChild(createTextElement('p','Meilleur horaire recommandé pour '+dayName+' :','hours-note'));
         recommendation.appendChild(createTextElement('h3',formatTwoHourRange(best.startHour)));
         recommendation.appendChild(createTextElement('p',
           'Moyenne de vues : '+Math.round(best.averageViews).toLocaleString('fr-FR')));
@@ -1150,7 +1163,8 @@ async function loadPersonalHoursAnalysis(){
         recommendation.appendChild(createTextElement('p',
           'Ce créneau est celui qui a obtenu la meilleure moyenne de vues parmi les créneaux suffisamment documentés pour ce jour.','hours-note'));
       }else{
-        recommendation.appendChild(createTextElement('strong','🎯 Horaire conseillé pour '+dayName+' :'));
+        recommendation.appendChild(createTextElement('strong','🕒 Horaires de référence'));
+        recommendation.appendChild(createTextElement('p','Horaire conseillé pour '+dayName+' :','hours-note'));
         recommendation.appendChild(createTextElement('h3','06h00 – 08h00'));
         recommendation.appendChild(createTextElement('p',
           'Créneau de référence provisoire à tester.','hours-note'));
