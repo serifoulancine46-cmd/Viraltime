@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17132c">
-  <link rel="manifest" href="./manifest.json">
+<link rel="manifest" href="./manifest.json">
 <title>ViralTime</title>
 <style>
 *{box-sizing:border-box}
@@ -326,6 +326,8 @@ small{color:#b9b1d2}
 </main>
 
 <script type="module">
+// @ts-nocheck
+// Ce fichier est du JavaScript : désactive les avertissements TypeScript non pertinents dans Acode.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 if ('serviceWorker' in navigator) {
@@ -548,9 +550,18 @@ publicationVideoInput.addEventListener('change',()=>{
   publicationVideoPreview.classList.remove('hidden');publicationVideoPreview.load();
 });
 
-function showPage(page){
-  [homePage,profilePage,profileOverviewPage,hoursPage,calendarPage,performancePage,accountPage,settingsPage].forEach(p=>p.classList.add('hidden'));
+// NAVIGATION AVEC LE BOUTON RETOUR D'ANDROID
+let currentPage=null;
+const appPages=[homePage,profilePage,profileOverviewPage,hoursPage,calendarPage,performancePage,accountPage,settingsPage];
+
+function showPage(page,manageHistory=true){
+  if(!page)return;
+  if(manageHistory && currentPage!==page && page!==homePage){
+    history.pushState({viralTimePage:page.id},'','#'+page.id);
+  }
+  appPages.forEach(p=>p.classList.add('hidden'));
   page.classList.remove('hidden');
+  currentPage=page;
   if(page===profileOverviewPage)loadProfileOverview();
   if(page===calendarPage)loadPublications();
   if(page===performancePage)loadPerformanceData();
@@ -558,6 +569,19 @@ function showPage(page){
   if(page===accountPage)loadAccountInformation();
   if(page===settingsPage)loadSettings();
 }
+
+function navigateBack(){
+  if(currentPage && currentPage!==homePage && history.state?.viralTimePage){
+    history.back();
+  }else{
+    showPage(homePage,false);
+  }
+}
+
+window.addEventListener('popstate',event=>{
+  const previousPage=appPages.find(p=>p.id===event.state?.viralTimePage);
+  showPage(previousPage||homePage,false);
+});
 function showDashboard(user){
   authSection.classList.add('hidden');dashboard.classList.remove('hidden');showPage(homePage);
   loadAvatar(user);
@@ -720,21 +744,21 @@ enableNotificationsBtn.addEventListener('click',async()=>{
 
 // NAVIGATION
 $('openHoursBtn').addEventListener('click',()=>showPage(hoursPage));
-$('backHoursBtn').addEventListener('click',()=>showPage(homePage));
+$('backHoursBtn').addEventListener('click',navigateBack);
 refreshHoursBtn.addEventListener('click',async()=>{
   await loadAudienceHours();await loadPersonalHoursAnalysis();
 });
 $('openCalendarBtn').addEventListener('click',()=>showPage(calendarPage));
-$('backCalendarBtn').addEventListener('click',()=>showPage(homePage));
+$('backCalendarBtn').addEventListener('click',navigateBack);
 $('openPerformanceBtn').addEventListener('click',()=>showPage(performancePage));
-$('backPerformanceBtn').addEventListener('click',()=>showPage(homePage));
-$('backHomeBtn').addEventListener('click',()=>showPage(homePage));
+$('backPerformanceBtn').addEventListener('click',navigateBack);
+$('backHomeBtn').addEventListener('click',navigateBack);
 $('openAccountBtn').addEventListener('click',()=>showPage(accountPage));
-$('backAccountBtn').addEventListener('click',()=>showPage(homePage));
+$('backAccountBtn').addEventListener('click',navigateBack);
 $('openSettingsBtn').addEventListener('click',()=>showPage(settingsPage));
-$('backSettingsBtn').addEventListener('click',()=>showPage(homePage));
+$('backSettingsBtn').addEventListener('click',navigateBack);
 $('editMyProfileBtn').addEventListener('click',()=>showPage(accountPage));
-$('backProfileOverviewBtn').addEventListener('click',()=>showPage(homePage));
+$('backProfileOverviewBtn').addEventListener('click',navigateBack);
 
 // CALENDRIER : PROGRAMMER UNE PUBLICATION AVEC VIDÉO FACULTATIVE
 publicationForm.addEventListener('submit',async event=>{
