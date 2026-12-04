@@ -1560,17 +1560,53 @@ async function loadTikTokProfile(){
 
 // DÉCONNEXION
 logoutBtn.addEventListener('click',async()=>{
-  logoutBtn.disabled=true;logoutBtn.textContent='Déconnexion...';
-  try{
-    const {error}=await supabase.auth.signOut();if(error)throw error;
-    authForm.reset();isLogin=true;registrationNameFields.classList.add('hidden');
-    firstNameInput.required=false;lastNameInput.required=false;
-    formTitle.textContent='Se connecter';submitBtn.textContent='Me connecter';
-    switchBtn.textContent='Créer un nouveau compte';showAuth();displayAvatar(null);
-  }catch(error){showDashboardMessage('Erreur : '+error.message);}
-  finally{logoutBtn.disabled=false;logoutBtn.textContent='Se déconnecter';}
-});
+  logoutBtn.disabled=true;
+  logoutBtn.textContent='Déconnexion...';
 
+  try{
+    const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError)throw userError;
+
+    if(user&&'serviceWorker' in navigator&&'PushManager' in window){
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.getSubscription();
+
+      if(subscription){
+        const {error:deleteError}=await supabase
+          .from('push_subscriptions')
+          .delete()
+          .eq('user_id',user.id)
+          .eq('endpoint',subscription.endpoint);
+
+        if(deleteError){
+          throw new Error('Impossible de retirer l’abonnement de notifications de ce compte : '+deleteError.message);
+        }
+
+        await subscription.unsubscribe();
+      }
+    }
+
+    const {error}=await supabase.auth.signOut();
+    if(error)throw error;
+
+    authForm.reset();
+    isLogin=true;
+    registrationNameFields.classList.add('hidden');
+    firstNameInput.required=false;
+    lastNameInput.required=false;
+    formTitle.textContent='Se connecter';
+    submitBtn.textContent='Me connecter';
+    switchBtn.textContent='Créer un nouveau compte';
+    showAuth();
+    displayAvatar(null);
+
+  }catch(error){
+    showDashboardMessage('Erreur : '+error.message);
+  }finally{
+    logoutBtn.disabled=false;
+    logoutBtn.textContent='Se déconnecter';
+  }
+});
 // VÉRIFIER LA SESSION
 async function checkSession(){
   const {data,error}=await supabase.auth.getSession();
