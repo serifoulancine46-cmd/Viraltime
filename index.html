@@ -309,6 +309,10 @@ small{color:#b9b1d2}
       <p>Connecte ton compte TikTok ou renseigne les informations manuellement.</p>
       <button id="connectTikTokFromProfileBtn" type="button">Connecter mon compte TikTok</button>
       <div id="tiktokProfileConnectionMessage" class="message hidden" role="status" aria-live="polite"></div>
+      <div id="tiktokConnectedProfile" class="hidden" style="display:flex;align-items:center;gap:14px;background:#282143;padding:14px;border-radius:12px;margin:14px 0">
+        <img id="tiktokConnectedAvatar" alt="Photo du profil TikTok" class="hidden" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #9b83ff">
+        <div><strong id="tiktokConnectedName">Compte TikTok connecté</strong><p style="margin:5px 0 0;color:#b9b1d2;font-size:13px">Informations récupérées depuis TikTok</p></div>
+      </div>
       <form id="tiktokProfileForm">
         <input id="tiktokUsername" type="text" placeholder="Nom d'utilisateur TikTok" required>
         <input id="tiktokFollowers" type="number" min="0" placeholder="Nombre d'abonnés" required>
@@ -1607,8 +1611,25 @@ async function loadTikTokProfile(){
     if(userError)throw userError;if(!user)return;
     const {data,error}=await supabase.from('tiktok_profiles').select('*').eq('user_id',user.id).maybeSingle();
     if(error)throw error;
-    if(!data){hasTikTokProfile=false;tiktokProfileForm.reset();updateTikTokProfileInterface();return;}
-    hasTikTokProfile=true;
+
+    const connectedCard=$('tiktokConnectedProfile');
+    const connectedName=$('tiktokConnectedName');
+    const connectedAvatar=$('tiktokConnectedAvatar');
+    if(data?.display_name){
+      connectedName.textContent=data.display_name;
+      connectedCard.classList.remove('hidden');
+      if(data.avatar_url){connectedAvatar.src=data.avatar_url;connectedAvatar.classList.remove('hidden');}
+      else{connectedAvatar.removeAttribute('src');connectedAvatar.classList.add('hidden');}
+    }else{
+      connectedCard.classList.add('hidden');
+      connectedAvatar.removeAttribute('src');
+      connectedAvatar.classList.add('hidden');
+    }
+
+    if(!data){
+      hasTikTokProfile=false;tiktokProfileForm.reset();updateTikTokProfileInterface();return;
+    }
+    hasTikTokProfile=Boolean(data.username||data.display_name||data.avatar_url);
     $('tiktokUsername').value=data.username||'';
     $('tiktokFollowers').value=data.follower_count??0;
     $('tiktokPosts').value=data.post_count??0;
