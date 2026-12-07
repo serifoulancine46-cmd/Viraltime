@@ -113,7 +113,7 @@ small{color:#b9b1d2}
     <div class="card"><h2>🕒 Meilleurs horaires</h2><p>Trouve tes heures de publication.</p><button id="openHoursBtn" type="button" class="secondary">Découvrir</button></div>
     <div class="card"><h2>📅 Calendrier</h2><p>Organise tes prochaines publications.</p><button id="openCalendarBtn" type="button" class="secondary">Ouvrir</button></div>
     <div class="card"><h2>📊 Performances</h2><p>Suis tes résultats.</p><button id="openPerformanceBtn" type="button" class="secondary">Voir mes résultats</button></div>
-    <div class="card"><h2>🎵 Profil TikTok</h2><p>Personnalise les informations de ton compte TikTok.</p><button id="openProfileBtn" type="button" class="secondary">Ajouter mon profil</button></div>
+    <div class="card"><h2>🎵 Profil TikTok</h2><p>Connecte ton véritable compte TikTok à ViralTime pour préparer les prochaines fonctionnalités automatiques.</p><button id="connectTikTokBtn" type="button">Connecter mon compte TikTok</button><div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div><button id="openProfileBtn" type="button" class="secondary">Ajouter mon profil manuellement</button></div>
   </div>
 
   <div id="profileOverviewPage" class="hidden">
@@ -306,7 +306,9 @@ small{color:#b9b1d2}
   <div id="profilePage" class="hidden">
     <div class="card">
       <h2 id="profilePageTitle">🎵 Ajouter mon profil TikTok</h2>
-      <p>Renseigne les informations de ton compte TikTok.</p>
+      <p>Connecte ton compte TikTok ou renseigne les informations manuellement.</p>
+      <button id="connectTikTokFromProfileBtn" type="button">Connecter mon compte TikTok</button>
+      <div id="tiktokProfileConnectionMessage" class="message hidden" role="status" aria-live="polite"></div>
       <form id="tiktokProfileForm">
         <input id="tiktokUsername" type="text" placeholder="Nom d'utilisateur TikTok" required>
         <input id="tiktokFollowers" type="number" min="0" placeholder="Nombre d'abonnés" required>
@@ -393,6 +395,7 @@ avatarButton.addEventListener('click',async()=>{
     if(error)throw error;
     if(!user){alert('Connecte-toi pour consulter ton profil.');return;}
     showPage(profileOverviewPage);
+    await loadProfileOverview();
   }catch(error){alert('Impossible de vérifier ton compte : '+error.message);}
 });
 
@@ -549,28 +552,18 @@ publicationVideoInput.addEventListener('change',()=>{
   publicationVideoPreview.classList.remove('hidden');publicationVideoPreview.load();
 });
 
-// NAVIGATION — BOUTON RETOUR ANDROID ET HISTORIQUE DE L'APPLICATION
+// NAVIGATION AVEC LE BOUTON RETOUR D'ANDROID
 let currentPage=null;
 const appPages=[homePage,profilePage,profileOverviewPage,hoursPage,calendarPage,performancePage,accountPage,settingsPage];
-const APP_HISTORY_MARKER='viralTimeApp';
 
 function showPage(page,manageHistory=true){
   if(!page)return;
-
-  // Chaque écran ouvert possède sa propre entrée dans l'historique.
-  // Le bouton Retour Android déclenche alors naturellement "popstate".
-  if(manageHistory && currentPage!==page){
-    history.pushState(
-      {...(history.state||{}),[APP_HISTORY_MARKER]:true,viralTimePage:page.id},
-      '',
-      '#'+page.id
-    );
+  if(manageHistory && currentPage!==page && page!==homePage){
+    history.pushState({viralTimePage:page.id},'','#'+page.id);
   }
-
   appPages.forEach(p=>p.classList.add('hidden'));
   page.classList.remove('hidden');
   currentPage=page;
-
   if(page===profileOverviewPage)loadProfileOverview();
   if(page===calendarPage)loadPublications();
   if(page===performancePage)loadPerformanceData();
@@ -580,34 +573,21 @@ function showPage(page,manageHistory=true){
 }
 
 function navigateBack(){
-  if(currentPage && currentPage!==homePage){
-    if(history.state?.[APP_HISTORY_MARKER] && history.state?.viralTimePage){
-      history.back();
-    }else{
-      showPage(homePage,false);
-    }
+  if(currentPage && currentPage!==homePage && history.state?.viralTimePage){
+    history.back();
+  }else{
+    showPage(homePage,false);
   }
 }
 
 window.addEventListener('popstate',event=>{
-  const state=event.state;
-  const previousPage=state?.[APP_HISTORY_MARKER]
-    ?appPages.find(p=>p.id===state.viralTimePage)
-    :null;
+  const previousPage=appPages.find(p=>p.id===event.state?.viralTimePage);
   showPage(previousPage||homePage,false);
 });
-
 function showDashboard(user){
-  authSection.classList.add('hidden');
-  dashboard.classList.remove('hidden');
-
-  // L'accueil devient le point de départ de l'historique interne.
-  history.replaceState(
-    {...(history.state||{}),[APP_HISTORY_MARKER]:true,viralTimePage:homePage.id},
-    '',
-    '#'+homePage.id
-  );
-  showPage(homePage,false);
+  authSection.classList.add('hidden');dashboard.classList.remove('hidden');showPage(homePage);
+  if(connectTikTokBtn){connectTikTokBtn.disabled=false;connectTikTokBtn.textContent='Connecter mon compte TikTok';}
+  if(connectTikTokFromProfileBtn){connectTikTokFromProfileBtn.disabled=false;connectTikTokFromProfileBtn.textContent='Connecter mon compte TikTok';}
   loadAvatar(user);
   const firstName=user.user_metadata?.first_name||'';
   welcomeTitle.textContent=firstName?'Bienvenue, '+firstName+' 👋':'Bienvenue, Créateur 👋';
@@ -1518,7 +1498,67 @@ const tiktokProfileForm=$('tiktokProfileForm');
 const openProfileBtn=$('openProfileBtn');
 const saveTikTokProfileBtn=$('saveTikTokProfileBtn');
 const tiktokMessage=$('tiktokMessage');
+const connectTikTokBtn=$('connectTikTokBtn');
+const connectTikTokFromProfileBtn=$('connectTikTokFromProfileBtn');
+const tiktokConnectionMessage=$('tiktokConnectionMessage');
+const tiktokProfileConnectionMessage=$('tiktokProfileConnectionMessage');
+const TIKTOK_AUTH_FUNCTION=SUPABASE_URL+'/functions/v1/tiktok-auth';
 let hasTikTokProfile=false;
+
+function showTikTokConnectionMessage(messageText,isError=false){
+  [tiktokConnectionMessage,tiktokProfileConnectionMessage].forEach(element=>{
+    if(!element)return;
+    element.textContent=messageText;
+    element.classList.remove('hidden');
+    element.style.borderColor=isError?'#ff7777':'';
+  });
+}
+
+async function startTikTokConnection(){
+  const buttons=[connectTikTokBtn,connectTikTokFromProfileBtn].filter(Boolean);
+  buttons.forEach(button=>{button.disabled=true;button.textContent='Préparation de la connexion...';});
+  showTikTokConnectionMessage('Vérification de ta session ViralTime...');
+  try{
+    const {data:{session},error:sessionError}=await supabase.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session?.access_token)throw new Error('Connecte-toi d’abord à ton compte ViralTime.');
+
+    showTikTokConnectionMessage('Ouverture de la page sécurisée TikTok...');
+    const response=await fetch(TIKTOK_AUTH_FUNCTION,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+session.access_token,
+        'apikey':SUPABASE_KEY
+      },
+      body:JSON.stringify({})
+    });
+    let result={};
+    try{result=await response.json();}catch{}
+    if(!response.ok)throw new Error(result.error||'Impossible de démarrer la connexion TikTok (HTTP '+response.status+').');
+    if(!result.authorization_url)throw new Error('TikTok n’a pas fourni de lien d’autorisation.');
+    window.location.assign(result.authorization_url);
+  }catch(error){
+    console.error('Erreur de démarrage de la connexion TikTok :',error);
+    showTikTokConnectionMessage(error.message||'La connexion TikTok a échoué.',true);
+    buttons.forEach(button=>{button.disabled=false;button.textContent='Réessayer la connexion TikTok';});
+  }
+}
+
+connectTikTokBtn.addEventListener('click',startTikTokConnection);
+connectTikTokFromProfileBtn.addEventListener('click',startTikTokConnection);
+
+// Résultat du retour OAuth TikTok vers ViralTime.
+const tiktokReturnStatus=new URLSearchParams(window.location.search).get('tiktok');
+if(tiktokReturnStatus){
+  if(tiktokReturnStatus==='connected'){
+    showTikTokConnectionMessage('Connexion TikTok réussie ! Ton compte est maintenant relié à ViralTime.');
+  }else{
+    showTikTokConnectionMessage('La connexion TikTok n’a pas abouti. Vérifie les autorisations et réessaie.',true);
+  }
+  const cleanUrl=window.location.pathname+window.location.hash;
+  window.history.replaceState(window.history.state,'',cleanUrl);
+}
 
 function updateTikTokProfileInterface(){
   if(hasTikTokProfile){
