@@ -25,7 +25,7 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px;padding:12px;
 .tiktok-home-head{display:flex;align-items:center;gap:12px}.tiktok-home-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #9b83ff;background:#332a50;flex-shrink:0}
 .tiktok-home-avatar-fallback{width:52px;height:52px;border-radius:50%;background:#332a50;border:2px solid #9b83ff;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
 .tiktok-home-name{font-size:16px;font-weight:bold;color:#fff;overflow-wrap:anywhere}.tiktok-home-status{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 9px;border-radius:20px;background:#153c31;color:#8ff0c1;font-size:12px;font-weight:bold}
-.tiktok-home-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#45d49b}.tiktok-home-note{font-size:12px;color:#b9b1d2;margin:12px 0 4px}
+.tiktok-home-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#45d49b}.tiktok-video-card{display:flex;gap:12px;align-items:flex-start;background:#17132c;border:1px solid #393052;border-radius:14px;padding:12px;margin:10px 0}.tiktok-video-card img{width:88px;height:112px;object-fit:cover;border-radius:9px}.tiktok-video-card h4{margin:0 0 8px;font-size:14px}.tiktok-video-stats{font-size:12px;color:#c9c1dc;line-height:1.7}.tiktok-video-link{color:#b7a4ff;font-size:12px;text-decoration:none}.tiktok-home-note{font-size:12px;color:#b9b1d2;margin:12px 0 4px}
 .brand-info{min-width:0}
 .brand-info strong{font-size:21px;color:white}
 .brand-info small{display:inline-block;margin-top:5px;font-size:12px}
@@ -136,6 +136,9 @@ small{color:#b9b1d2}
       <button id="connectTikTokBtn" type="button">Connecter mon compte TikTok</button>
       <div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div>
       <button id="openProfileBtn" type="button" class="secondary">Gérer mon profil TikTok</button>
+<button id="syncTikTokVideosBtn" type="button" class="secondary">Synchroniser mes vidéos TikTok</button>
+<div id="tiktokVideosMessage" class="message hidden" role="status" aria-live="polite"></div>
+<div id="tiktokVideosList"></div>
     </div>
     <div class="card">
       <h2>🔔 Notifications</h2>
@@ -1539,6 +1542,10 @@ const connectTikTokFromProfileBtn=$('connectTikTokFromProfileBtn');
 const tiktokConnectionMessage=$('tiktokConnectionMessage');
 const tiktokProfileConnectionMessage=$('tiktokProfileConnectionMessage');
 const TIKTOK_AUTH_FUNCTION=SUPABASE_URL+'/functions/v1/tiktok-auth';
+const TIKTOK_VIDEOS_FUNCTION=SUPABASE_URL+'/functions/v1/sync-tiktok-videos';
+const syncTikTokVideosBtn=$('syncTikTokVideosBtn');
+const tiktokVideosMessage=$('tiktokVideosMessage');
+const tiktokVideosList=$('tiktokVideosList');
 let hasTikTokProfile=false;
 
 function showTikTokConnectionMessage(messageText,isError=false){
@@ -1581,6 +1588,45 @@ async function startTikTokConnection(){
   }
 }
 
+async function syncTikTokVideos(){
+  syncTikTokVideosBtn.disabled=true;
+  syncTikTokVideosBtn.textContent='Synchronisation en cours...';
+  tiktokVideosMessage.textContent='ViralTime récupère tes vidéos et leurs statistiques depuis TikTok...';
+  tiktokVideosMessage.classList.remove('hidden');
+  tiktokVideosList.replaceChildren();
+  try{
+    const {data:{session},error:sessionError}=await supabase.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session?.access_token)throw new Error('Connecte-toi d’abord à ViralTime.');
+    const response=await fetch(TIKTOK_VIDEOS_FUNCTION,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_KEY},
+      body:JSON.stringify({})
+    });
+    let result={};try{result=await response.json();}catch{}
+    if(!response.ok||!result.success)throw new Error(result.error||'La synchronisation TikTok a échoué (HTTP '+response.status+').');
+    const videos=Array.isArray(result.videos)?result.videos:[];
+    tiktokVideosMessage.textContent=videos.length?videos.length+' vidéo(s) synchronisée(s) depuis TikTok.':'TikTok n’a renvoyé aucune vidéo publique pour ce compte.';
+    if(!videos.length)return;
+    videos.forEach(video=>{
+      const card=document.createElement('article');card.className='tiktok-video-card';
+      if(video.cover_image_url){const image=document.createElement('img');image.src=video.cover_image_url;image.alt='Miniature de la vidéo TikTok';image.loading='lazy';card.appendChild(image);}else{const placeholder=document.createElement('div');placeholder.textContent='♪';placeholder.style.cssText='width:88px;height:112px;border-radius:9px;background:#17132c;display:grid;place-items:center;font-size:30px;color:#9b83ff';card.appendChild(placeholder);}
+      const details=document.createElement('div');
+      const title=document.createElement('h4');title.textContent=video.title||video.video_description||'Vidéo TikTok';details.appendChild(title);
+      const stats=document.createElement('p');stats.className='tiktok-video-stats';stats.textContent='👁 '+Number(video.view_count||0).toLocaleString('fr-FR')+' vues · ❤️ '+Number(video.like_count||0).toLocaleString('fr-FR')+' · 💬 '+Number(video.comment_count||0).toLocaleString('fr-FR')+' · 🔄 '+Number(video.share_count||0);details.appendChild(stats);
+      if(video.create_time){const date=document.createElement('p');date.textContent='Publiée le '+new Date(video.create_time).toLocaleDateString('fr-FR',{timeZone:'Africa/Abidjan'});details.appendChild(date);}
+      if(video.share_url){const link=document.createElement('a');link.className='tiktok-video-link';link.href=video.share_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Voir sur TikTok ↗';details.appendChild(link);}
+      card.appendChild(details);tiktokVideosList.appendChild(card);
+    });
+  }catch(error){
+    console.error('Erreur de synchronisation des vidéos TikTok :',error);
+    tiktokVideosMessage.textContent=error.message||'Impossible de récupérer les vidéos TikTok.';
+  }finally{
+    syncTikTokVideosBtn.disabled=false;syncTikTokVideosBtn.textContent='Actualiser mes vidéos TikTok';
+  }
+}
+
+syncTikTokVideosBtn.addEventListener('click',syncTikTokVideos);
 connectTikTokBtn.addEventListener('click',startTikTokConnection);
 connectTikTokFromProfileBtn.addEventListener('click',startTikTokConnection);
 
