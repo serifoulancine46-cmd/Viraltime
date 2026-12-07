@@ -1201,44 +1201,71 @@ async function loadPersonalHoursAnalysis(){
     let performances=[],statsUnavailable=false;
     const {data:performanceData,error:performanceError}=await supabase.from('publication_performance')
       .select('publication_id,views,likes,comments,shares').eq('user_id',user.id);
-    if(performanceError){console.warn('Statistiques non disponibles :',performanceError);statsUnavailable=true;}
+    if(performanceError){console.warn('Statistiques des publications non disponibles :',performanceError);statsUnavailable=true;}
     else performances=performanceData||[];
 
+    // Les vidéos TikTok synchronisées deviennent la source prioritaire :
+    // leurs heures réelles de création et leurs statistiques sont récupérées automatiquement.
+    let syncedTikTokVideos=[],tiktokStatsUnavailable=false;
+    try{
+      const {data:{session},error:sessionError}=await supabase.auth.getSession();
+      if(sessionError)throw sessionError;
+      if(!session?.access_token)throw new Error('Session ViralTime absente.');
+      const tiktokResponse=await fetch(SUPABASE_URL+'/functions/v1/sync-tiktok-videos',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_KEY},
+        body:JSON.stringify({})
+      });
+      let tiktokResult={};try{tiktokResult=await tiktokResponse.json();}catch{}
+      if(!tiktokResponse.ok||!tiktokResult.success)throw new Error(tiktokResult.error||'Synchronisation TikTok indisponible.');
+      syncedTikTokVideos=Array.isArray(tiktokResult.videos)?tiktokResult.videos:[];
+    }catch(tiktokError){
+      console.warn('Vidéos TikTok synchronisées non disponibles pour l’analyse :',tiktokError);
+      tiktokStatsUnavailable=true;
+    }
+
+    const useTikTokData=syncedTikTokVideos.length>0;
     const performanceMap=new Map(performances.map(item=>[item.publication_id,item]));
     const dayNames=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
     const dailyGroups=new Map();
     for(let day=0;day<7;day++)dailyGroups.set(day,{day,slots:new Map()});
 
     let analyzedCount=0,statsCount=0,excludedUnknownTime=0;
-
-    (publications||[]).forEach(publication=>{
-      const date=new Date(publication.published_at);
-      if(Number.isNaN(date.getTime()))return;
-      const isOldVideoWithoutTime=publication.description==='Vidéo ajoutée directement dans Performances.';
-      if(isOldVideoWithoutTime){excludedUnknownTime++;return;}
-
-      const day=date.getUTCDay();
-      const hour=date.getUTCHours();
-      const startHour=Math.floor(hour/2)*2;
-      const dayGroup=dailyGroups.get(day);
-      if(!dayGroup)return;
-
-      if(!dayGroup.slots.has(startHour)){
-        dayGroup.slots.set(startHour,{
-          day,startHour,count:0,statsCount:0,views:0,likes:0,comments:0,shares:0
-        });
-      }
-      const slot=dayGroup.slots.get(startHour);
-      slot.count++;analyzedCount++;
-      const stats=performanceMap.get(publication.id);
+    const addToSlot=(date,stats)=>{
+      if(!date||Number.isNaN(date.getTime())){excludedUnknownTime++;return;}
+      const day=date.getUTCDay(),hour=date.getUTCHours(),startHour=Math.floor(hour/2)*2;
+      const dayGroup=dailyGroups.get(day);if(!dayGroup)return;
+      if(!dayGroup.slots.has(startHour))dayGroup.slots.set(startHour,{
+        day,startHour,count:0,statsCount:0,views:0,likes:0,comments:0,shares:0
+      });
+      const slot=dayGroup.slots.get(startHour);slot.count++;analyzedCount++;
       if(stats){
         slot.statsCount++;statsCount++;
-        slot.views+=Number(stats.views||0);
-        slot.likes+=Number(stats.likes||0);
-        slot.comments+=Number(stats.comments||0);
-        slot.shares+=Number(stats.shares||0);
+        slot.views+=Number(stats.views||0);slot.likes+=Number(stats.likes||0);
+        slot.comments+=Number(stats.comments||0);slot.shares+=Number(stats.shares||0);
       }
-    });
+    };
+
+    if(useTikTokData){
+      syncedTikTokVideos.forEach(video=>{
+        let rawTime=video.create_time;
+        let date=null;
+        if(typeof rawTime==='number'||(/^\d+$/.test(String(rawTime||'')))){
+          const numeric=Number(rawTime);date=new Date(numeric<1000000000000?numeric*1000:numeric);
+        }else if(rawTime){date=new Date(rawTime);}
+        addToSlot(date,{
+          views:video.view_count,likes:video.like_count,
+          comments:video.comment_count,shares:video.share_count
+        });
+      });
+    }else{
+      (publications||[]).forEach(publication=>{
+        const date=new Date(publication.published_at);
+        const isOldVideoWithoutTime=publication.description==='Vidéo ajoutée directement dans Performances.';
+        if(isOldVideoWithoutTime){excludedUnknownTime++;return;}
+        addToSlot(date,performanceMap.get(publication.id)||null);
+      });
+    }
 
     personalHoursAnalysis.replaceChildren();
 
@@ -1257,8 +1284,10 @@ async function loadPersonalHoursAnalysis(){
     // RÉSUMÉ GÉNÉRAL
     const summary=document.createElement('div');summary.className='hours-result';
     summary.appendChild(createTextElement('h3','📊 Résumé de ton analyse'));
-    summary.appendChild(createTextElement('p','Publications confirmées analysées : '+analyzedCount));
-    summary.appendChild(createTextElement('p','Publications avec statistiques : '+statsCount));
+    summary.appendChild(createTextElement('p',(useTikTokData?'Vidéos TikTok synchronisées analysées : ':'Publications confirmées analysées : ')+analyzedCount));
+    summary.appendChild(createTextElement('p',(useTikTokData?'Vidéos avec statistiques TikTok : ':'Publications avec statistiques : ')+statsCount));
+    if(useTikTokData)summary.appendChild(createTextElement('p','Source : données récupérées automatiquement depuis ton compte TikTok.'));
+    else summary.appendChild(createTextElement('p','Source : publications et statistiques enregistrées dans ViralTime.'));
     summary.appendChild(createTextElement('p','Jours avec une analyse personnalisée : '+personalizedDays+'/7'));
     summary.appendChild(createTextElement('p','Jours utilisant les horaires de référence : '+referenceDays+'/7'));
     summary.appendChild(createTextElement('p','Une analyse personnalisée nécessite au moins deux publications avec statistiques dans le même jour et le même créneau.','hours-note'));
@@ -1267,7 +1296,10 @@ async function loadPersonalHoursAnalysis(){
       summary.appendChild(createTextElement('p',excludedUnknownTime+' ancienne(s) vidéo(s) non utilisée(s) pour l’analyse horaire, car leur heure réelle n’est pas connue.','hours-note'));
     }
     if(statsUnavailable){
-      summary.appendChild(createTextElement('p','Les statistiques ne sont pas accessibles actuellement. L’analyse des habitudes horaires reste disponible.','hours-note'));
+      summary.appendChild(createTextElement('p','Les statistiques des publications ViralTime ne sont pas accessibles actuellement.','hours-note'));
+    }
+    if(tiktokStatsUnavailable){
+      summary.appendChild(createTextElement('p','Les vidéos TikTok synchronisées ne sont pas accessibles pour le moment.','hours-note'));
     }
     personalHoursAnalysis.appendChild(summary);
     personalHoursAnalysis.appendChild(createTextElement('h3','🕒 Analyse quotidienne des créneaux'));
