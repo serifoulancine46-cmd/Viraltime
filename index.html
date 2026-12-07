@@ -12,8 +12,20 @@
 body{margin:0;background:#100e1b;color:white;font-family:Arial,sans-serif}
 main{max-width:520px;margin:auto;padding:22px 16px}
 header{display:flex;align-items:center;gap:13px;margin-bottom:28px;padding:12px;background:linear-gradient(135deg,#211b3a,#17132c);border:1px solid #40345f;border-radius:18px}
-.brand-avatar{flex-shrink:0;width:58px;height:58px;margin:0;padding:0;border-radius:50%;border:2px solid #9b83ff;background:#332a50;color:#c4a7ff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:27px;cursor:pointer}
-.brand-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.brand-avatar{flex-shrink:0;width:58px;height:58px;margin:0;padding:0;border-radius:18px;border:1px solid #a997ff;background:linear-gradient(145deg,#9b83ff,#5940a8);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 7px 22px #09061180;cursor:pointer}
+.brand-avatar img{width:100%;height:100%;object-fit:cover;border-radius:17px}
+.brand-info small{color:#c9baff}
+.hero-brand{position:relative;overflow:hidden;background:radial-gradient(circle at 100% 0%,#59438d 0,#30234f 34%,#1b1730 75%);border:1px solid #66518e;padding:22px;margin:12px 0 18px;border-radius:22px;box-shadow:0 12px 30px #08061055}
+.hero-brand:after{content:"VT";position:absolute;right:10px;bottom:-30px;font-size:112px;font-weight:900;letter-spacing:-12px;color:#ffffff0b;pointer-events:none}
+.hero-brand-top{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.hero-logo{width:62px;height:62px;flex-shrink:0;border-radius:19px;background:linear-gradient(145deg,#b6a4ff,#785ce0 55%,#382667);display:flex;align-items:center;justify-content:center;color:white;font-size:27px;font-weight:900;letter-spacing:-2px;box-shadow:0 8px 22px #08061066;border:1px solid #d1c5ff}
+.hero-brand h2{margin:0 0 5px;font-size:22px}.hero-brand p{margin:0;color:#d7cfff;font-size:13px;line-height:1.5}
+.hero-tagline{position:relative;z-index:1;margin-top:18px!important;font-size:14px!important;color:#fff!important}
+.tiktok-home-card{background:linear-gradient(145deg,#24203d,#19152b);border:1px solid #554477;padding:17px;border-radius:18px;margin:15px 0}
+.tiktok-home-head{display:flex;align-items:center;gap:12px}.tiktok-home-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #9b83ff;background:#332a50;flex-shrink:0}
+.tiktok-home-avatar-fallback{width:52px;height:52px;border-radius:50%;background:#332a50;border:2px solid #9b83ff;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.tiktok-home-name{font-size:16px;font-weight:bold;color:#fff;overflow-wrap:anywhere}.tiktok-home-status{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 9px;border-radius:20px;background:#153c31;color:#8ff0c1;font-size:12px;font-weight:bold}
+.tiktok-home-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#45d49b}.tiktok-home-note{font-size:12px;color:#b9b1d2;margin:12px 0 4px}
 .brand-info{min-width:0}
 .brand-info strong{font-size:21px;color:white}
 .brand-info small{display:inline-block;margin-top:5px;font-size:12px}
@@ -71,8 +83,8 @@ small{color:#b9b1d2}
 <main>
 <header>
   <button id="avatarButton" class="brand-avatar" type="button" aria-label="Voir mon profil" title="Voir mon profil">
-    <span id="avatarFallback">◷</span>
-    <img id="avatarImage" class="hidden" alt="Ma photo de profil">
+    <img id="avatarImage" src="./icon-192.png" alt="Logo ViralTime">
+    <span id="avatarFallback" class="hidden">VT</span>
   </button>
   <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
   <div class="brand-info"><strong>ViralTime</strong><br><small>Publie au bon moment.</small></div>
@@ -102,7 +114,29 @@ small{color:#b9b1d2}
   </div>
 
   <div id="homePage">
+    <div class="hero-brand">
+      <div class="hero-brand-top">
+        <div class="hero-logo">VT</div>
+        <div><h2>ViralTime</h2><p>Ton assistant pour mieux réussir sur TikTok</p></div>
+      </div>
+      <p class="hero-tagline">Prépare, organise et publie au meilleur moment. Fais grandir ta présence, une publication à la fois. ✨</p>
+    </div>
     <h1 id="welcomeTitle">Bienvenue, Créateur 👋</h1>
+    <div id="homeTikTokCard" class="tiktok-home-card">
+      <div class="tiktok-home-head">
+        <div id="homeTikTokFallback" class="tiktok-home-avatar-fallback">♪</div>
+        <img id="homeTikTokAvatar" class="tiktok-home-avatar hidden" alt="Photo du compte TikTok">
+        <div style="min-width:0;flex:1">
+          <div id="homeTikTokName" class="tiktok-home-name">Ton compte TikTok</div>
+          <div id="homeTikTokStatus" class="tiktok-home-status hidden">Compte connecté</div>
+          <div id="homeTikTokUnconnected" class="hours-note">Ton compte TikTok n'est pas encore connecté.</div>
+        </div>
+      </div>
+      <p id="homeTikTokNote" class="tiktok-home-note">Connecte ton compte pour retrouver ici les informations récupérées depuis TikTok.</p>
+      <button id="connectTikTokBtn" type="button">Connecter mon compte TikTok</button>
+      <div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div>
+      <button id="openProfileBtn" type="button" class="secondary">Gérer mon profil TikTok</button>
+    </div>
     <div class="card">
       <h2>🔔 Notifications</h2>
       <p>Reçois un rappel lorsqu'il est temps de publier.</p>
@@ -113,7 +147,6 @@ small{color:#b9b1d2}
     <div class="card"><h2>🕒 Meilleurs horaires</h2><p>Trouve tes heures de publication.</p><button id="openHoursBtn" type="button" class="secondary">Découvrir</button></div>
     <div class="card"><h2>📅 Calendrier</h2><p>Organise tes prochaines publications.</p><button id="openCalendarBtn" type="button" class="secondary">Ouvrir</button></div>
     <div class="card"><h2>📊 Performances</h2><p>Suis tes résultats.</p><button id="openPerformanceBtn" type="button" class="secondary">Voir mes résultats</button></div>
-    <div class="card"><h2>🎵 Profil TikTok</h2><p>Connecte ton véritable compte TikTok à ViralTime pour préparer les prochaines fonctionnalités automatiques.</p><button id="connectTikTokBtn" type="button">Connecter mon compte TikTok</button><div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div><button id="openProfileBtn" type="button" class="secondary">Ajouter mon profil manuellement</button></div>
   </div>
 
   <div id="profileOverviewPage" class="hidden">
@@ -375,11 +408,10 @@ const profileAvatarImage=$('profileAvatarImage');
 const profileAvatarFallback=$('profileAvatarFallback');
 
 function displayAvatar(url){
+  avatarImage.src='./icon-192.png';avatarImage.classList.remove('hidden');avatarFallback.classList.add('hidden');
   if(url){
-    avatarImage.src=url;avatarImage.classList.remove('hidden');avatarFallback.classList.add('hidden');
     profileAvatarImage.src=url;profileAvatarImage.classList.remove('hidden');profileAvatarFallback.classList.add('hidden');
   }else{
-    avatarImage.removeAttribute('src');avatarImage.classList.add('hidden');avatarFallback.classList.remove('hidden');
     profileAvatarImage.removeAttribute('src');profileAvatarImage.classList.add('hidden');profileAvatarFallback.classList.remove('hidden');
   }
 }
@@ -592,7 +624,7 @@ function showDashboard(user){
   authSection.classList.add('hidden');dashboard.classList.remove('hidden');showPage(homePage);
   if(connectTikTokBtn){connectTikTokBtn.disabled=false;connectTikTokBtn.textContent='Connecter mon compte TikTok';}
   if(connectTikTokFromProfileBtn){connectTikTokFromProfileBtn.disabled=false;connectTikTokFromProfileBtn.textContent='Connecter mon compte TikTok';}
-  loadAvatar(user);
+  displayAvatar(null);
   const firstName=user.user_metadata?.first_name||'';
   welcomeTitle.textContent=firstName?'Bienvenue, '+firstName+' 👋':'Bienvenue, Créateur 👋';
   loadTikTokProfile();loadPublications();
@@ -1615,15 +1647,36 @@ async function loadTikTokProfile(){
     const connectedCard=$('tiktokConnectedProfile');
     const connectedName=$('tiktokConnectedName');
     const connectedAvatar=$('tiktokConnectedAvatar');
+    const homeName=$('homeTikTokName');
+    const homeStatus=$('homeTikTokStatus');
+    const homeFallback=$('homeTikTokFallback');
+    const homeAvatar=$('homeTikTokAvatar');
+    const homeUnconnected=$('homeTikTokUnconnected');
+    const homeNote=$('homeTikTokNote');
     if(data?.display_name){
       connectedName.textContent=data.display_name;
       connectedCard.classList.remove('hidden');
-      if(data.avatar_url){connectedAvatar.src=data.avatar_url;connectedAvatar.classList.remove('hidden');}
-      else{connectedAvatar.removeAttribute('src');connectedAvatar.classList.add('hidden');}
+      homeName.textContent=data.display_name;
+      homeStatus.classList.remove('hidden');
+      homeUnconnected.classList.add('hidden');
+      homeNote.textContent='Ton compte TikTok est relié à ViralTime. Les informations de base sont récupérées automatiquement.';
+      if(data.avatar_url){
+        connectedAvatar.src=data.avatar_url;connectedAvatar.classList.remove('hidden');
+        homeAvatar.src=data.avatar_url;homeAvatar.classList.remove('hidden');homeFallback.classList.add('hidden');
+      }else{
+        connectedAvatar.removeAttribute('src');connectedAvatar.classList.add('hidden');
+        homeAvatar.removeAttribute('src');homeAvatar.classList.add('hidden');homeFallback.classList.remove('hidden');
+      }
+      connectTikTokBtn.textContent='Reconnecter mon compte TikTok';
     }else{
       connectedCard.classList.add('hidden');
-      connectedAvatar.removeAttribute('src');
-      connectedAvatar.classList.add('hidden');
+      connectedAvatar.removeAttribute('src');connectedAvatar.classList.add('hidden');
+      homeName.textContent='Ton compte TikTok';
+      homeStatus.classList.add('hidden');
+      homeUnconnected.classList.remove('hidden');
+      homeNote.textContent='Connecte ton compte pour retrouver ici les informations récupérées depuis TikTok.';
+      homeAvatar.removeAttribute('src');homeAvatar.classList.add('hidden');homeFallback.classList.remove('hidden');
+      connectTikTokBtn.textContent='Connecter mon compte TikTok';
     }
 
     if(!data){
