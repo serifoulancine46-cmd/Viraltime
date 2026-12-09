@@ -142,7 +142,8 @@ small{color:#b9b1d2}
     </div>
     <div class="card">
       <h2>🔔 Notifications</h2>
-      <p>Reçois un rappel lorsqu'il est temps de publier.</p>
+      <p>Autorise les notifications ViralTime pour recevoir les messages envoyés par le service de notification.</p>
+      <p class="hours-note">L'envoi automatique à une heure précise, même lorsque l'application est fermée, nécessite aussi un planificateur côté serveur Supabase.</p>
       <button id="enableNotificationsBtn" type="button">Activer les notifications</button>
       <div id="notificationMessage" class="message hidden"></div>
     </div>
@@ -289,8 +290,15 @@ small{color:#b9b1d2}
   <div id="performancePage" class="hidden">
     <div class="card">
       <h2>📊 Mes performances</h2>
-      <p>Enregistre les résultats de tes publications TikTok.</p>
-      <h3>📌 Confirmer une publication</h3>
+      <p>Les statistiques récupérées automatiquement depuis TikTok sont affichées séparément des anciennes saisies manuelles.</p>
+      <div class="hours-card">
+        <h3>🎵 Performances TikTok synchronisées</h3>
+        <p class="hours-note">Vues, likes, commentaires et partages récupérés directement depuis ton compte TikTok.</p>
+        <button id="refreshSyncedPerformanceBtn" class="secondary" type="button">Actualiser les statistiques TikTok</button>
+        <div id="tiktokPerformanceSummary" class="message">Chargement des statistiques TikTok...</div>
+        <div id="tiktokPerformanceList"></div>
+      </div>
+      <h3>📌 Confirmer une publication ViralTime</h3>
       <form id="publishedForm">
         <label class="performance-label" for="publishedPublication">Choisir la publication</label>
         <select id="publishedPublication" required><option value="">Chargement des publications...</option></select>
@@ -301,7 +309,7 @@ small{color:#b9b1d2}
         <button id="confirmPublishedBtn" type="submit">Confirmer comme publiée</button>
       </form>
       <div id="publishedMessage" class="message hidden" role="status"></div>
-      <h3>➕ Ajouter une ancienne vidéo TikTok</h3>
+      <h3>➕ Ajouter manuellement une ancienne vidéo TikTok</h3>
       <p>Tu peux enregistrer une vidéo déjà publiée sur TikTok, même si elle n'a jamais été programmée dans ViralTime.</p>
       <form id="oldVideoForm">
         <label class="performance-label" for="oldVideoDate">📅 Date réelle de publication</label>
@@ -328,7 +336,8 @@ small{color:#b9b1d2}
       <div id="performanceMessage" class="message hidden"></div>
     </div>
     <div class="card">
-      <h3>📈 Résultats enregistrés</h3>
+      <h3>📈 Statistiques saisies ou suivies manuellement dans ViralTime</h3>
+      <p class="hours-note">Ces chiffres sont conservés à part : ils ne remplacent pas et ne sont pas additionnés aux statistiques TikTok synchronisées ci-dessus.</p>
       <div class="performance-item"><h3>👁️ Total des vues</h3><div id="totalViews" class="performance-value">0</div></div>
       <div class="performance-item"><h3>❤️ Total des likes</h3><div id="totalLikes" class="performance-value">0</div></div>
       <div class="performance-item"><h3>💬 Total des commentaires</h3><div id="totalComments" class="performance-value">0</div></div>
@@ -1021,76 +1030,240 @@ async function loadPublications(){
 }
 
 // PERFORMANCES
+async function fetchSyncedTikTokVideos(){
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session?.access_token)throw new Error('Connecte-toi d’abord à ViralTime.');
+  const response=await fetch(SUPABASE_URL+'/functions/v1/sync-tiktok-videos',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer '+session.access_token,
+      'apikey':SUPABASE_KEY
+    },
+    body:JSON.stringify({})
+  });
+  let result={};try{result=await response.json();}catch{}
+  if(!response.ok||!result.success)throw new Error(result.error||'La synchronisation TikTok a échoué (HTTP '+response.status+').');
+  return Array.isArray(result.videos)?result.videos:[];
+}
+
+function getTikTokVideoDate(rawTime){
+  if(rawTime===null||rawTime===undefined||rawTime==='')return null;
+  if(typeof rawTime==='number'||/^\d+$/.test(String(rawTime))){
+    const numeric=Number(rawTime);
+    return new Date(numeric<1000000000000?numeric*1000:numeric);
+  }
+  const parsed=new Date(rawTime);
+  return Number.isNaN(parsed.getTime())?null:parsed;
+}
+
+function renderSyncedTikTokPerformance(videos){
+  const summary=$('tiktokPerformanceSummary');
+  const list=$('tiktokPerformanceList');
+  list.replaceChildren();
+  if(!videos.length){
+    summary.textContent='Aucune vidéo TikTok synchronisée n’a été renvoyée pour le moment.';
+    return;
+  }
+  const totals=videos.reduce((sum,video)=>{
+    sum.views+=Number(video.view_count||0);
+    sum.likes+=Number(video.like_count||0);
+    sum.comments+=Number(video.comment_count||0);
+    sum.shares+=Number(video.share_count||0);
+    return sum;
+  },{views:0,likes:0,comments:0,shares:0});
+  summary.textContent=
+    videos.length+' vidéo(s) synchronisée(s) · '+
+    totals.views.toLocaleString('fr-FR')+' vues · '+
+    totals.likes.toLocaleString('fr-FR')+' likes · '+
+    totals.comments.toLocaleString('fr-FR')+' commentaires · '+
+    totals.shares.toLocaleString('fr-FR')+' partages.';
+  videos.forEach(video=>{
+    const item=document.createElement('article');
+    item.className='performance-publication';
+    if(video.cover_image_url){
+      const image=document.createElement('img');
+      image.src=video.cover_image_url;
+      image.alt='Miniature de la vidéo TikTok';
+      image.loading='lazy';
+      image.style.cssText='width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px';
+      item.appendChild(image);
+    }
+    const title=document.createElement('h4');
+    title.textContent=video.title||video.video_description||'Vidéo TikTok';
+    const views=document.createElement('p');
+    views.textContent='👁️ Vues : '+Number(video.view_count||0).toLocaleString('fr-FR');
+    const likes=document.createElement('p');
+    likes.textContent='❤️ Likes : '+Number(video.like_count||0).toLocaleString('fr-FR');
+    const comments=document.createElement('p');
+    comments.textContent='💬 Commentaires : '+Number(video.comment_count||0).toLocaleString('fr-FR');
+    const shares=document.createElement('p');
+    shares.textContent='🔄 Partages : '+Number(video.share_count||0).toLocaleString('fr-FR');
+    item.append(title,views,likes,comments,shares);
+    const dateValue=getTikTokVideoDate(video.create_time);
+    if(dateValue){
+      const date=document.createElement('p');
+      date.className='hours-note';
+      date.textContent='Publiée le '+dateValue.toLocaleString('fr-FR',{
+        timeZone:'Africa/Abidjan',dateStyle:'long',timeStyle:'short'
+      })+' · Heure de Côte d’Ivoire';
+      item.appendChild(date);
+    }else{
+      const date=document.createElement('p');
+      date.className='hours-note';
+      date.textContent='Date de publication non communiquée par TikTok.';
+      item.appendChild(date);
+    }
+    if(video.share_url){
+      const link=document.createElement('a');
+      link.className='tiktok-video-link';
+      link.href=video.share_url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.textContent='Voir sur TikTok ↗';
+      item.appendChild(link);
+    }
+    list.appendChild(item);
+  });
+}
+
 async function loadPerformanceData(){
   performanceMessage.classList.add('hidden');
   performancePublication.innerHTML='<option value="">Chargement des publications...</option>';
   publishedPublication.innerHTML='<option value="">Chargement des publications...</option>';
-  performanceList.textContent='Chargement des statistiques...';
+  performanceList.textContent='Chargement des statistiques enregistrées...';
+  $('tiktokPerformanceSummary').textContent='Synchronisation des statistiques TikTok...';
+  $('tiktokPerformanceList').replaceChildren();
+
   try{
     const {data:{user},error:userError}=await supabase.auth.getUser();
-    if(userError)throw userError;if(!user)throw new Error('Connecte-toi pour consulter tes performances.');
-    const {data:publications,error:publicationsError}=await supabase.from('publications')
-      .select('id,title,scheduled_at,status,published_at').eq('user_id',user.id).order('scheduled_at',{ascending:false});
-    if(publicationsError)throw publicationsError;
-    publishedPublication.innerHTML='';
-    const publishedOption=document.createElement('option');publishedOption.value='';
-    publishedOption.textContent='Choisir une publication';publishedPublication.appendChild(publishedOption);
-    (publications||[]).forEach(publication=>{
-      const option=document.createElement('option');option.value=publication.id;
-      option.textContent=(publication.title||'Publication sans titre')+(publication.status==='publiée'?' — Déjà publiée':'');
-      publishedPublication.appendChild(option);
-    });
-    performancePublication.innerHTML='';
-    if(!publications||publications.length===0){
-      const option=document.createElement('option');option.value='';option.textContent='Aucune publication disponible';
-      performancePublication.appendChild(option);
-      performanceList.textContent='Ajoute une ancienne vidéo ou programme une publication dans ton calendrier.';
-      totalViews.textContent='0';totalLikes.textContent='0';totalComments.textContent='0';totalShares.textContent='0';return;
+    if(userError)throw userError;
+    if(!user)throw new Error('Connecte-toi pour consulter tes performances.');
+
+    // Source TikTok séparée : elle est chargée même si aucune publication ViralTime n'existe.
+    try{
+      const syncedVideos=await fetchSyncedTikTokVideos();
+      renderSyncedTikTokPerformance(syncedVideos);
+    }catch(tiktokError){
+      console.error('Erreur de chargement des statistiques TikTok :',tiktokError);
+      $('tiktokPerformanceSummary').textContent='Impossible de récupérer les statistiques TikTok : '+tiktokError.message;
+      $('tiktokPerformanceList').replaceChildren();
     }
-    publications.forEach(publication=>{
-      const option=document.createElement('option');option.value=publication.id;
-      option.textContent=publication.title||'Publication sans titre';performancePublication.appendChild(option);
+
+    const {data:publications,error:publicationsError}=await supabase.from('publications')
+      .select('id,title,scheduled_at,status,published_at')
+      .eq('user_id',user.id).order('scheduled_at',{ascending:false});
+    if(publicationsError)throw publicationsError;
+
+    publishedPublication.innerHTML='';
+    const publishedOption=document.createElement('option');
+    publishedOption.value='';
+    publishedOption.textContent='Choisir une publication';
+    publishedPublication.appendChild(publishedOption);
+
+    performancePublication.innerHTML='';
+    const performancePlaceholder=document.createElement('option');
+    performancePlaceholder.value='';
+    performancePlaceholder.textContent=publications?.length?'Choisir une publication':'Aucune publication disponible';
+    performancePublication.appendChild(performancePlaceholder);
+
+    (publications||[]).forEach(publication=>{
+      const title=publication.title||'Publication sans titre';
+      const option=document.createElement('option');
+      option.value=publication.id;
+      option.textContent=title+(publication.status==='publiée'?' — Déjà publiée':'');
+      publishedPublication.appendChild(option);
+
+      const performanceOption=document.createElement('option');
+      performanceOption.value=publication.id;
+      performanceOption.textContent=title;
+      performancePublication.appendChild(performanceOption);
     });
-    const {data:performances,error:performanceError}=await supabase.from('publication_performance').select('*').eq('user_id',user.id);
+
+    const {data:performances,error:performanceError}=await supabase
+      .from('publication_performance').select('*').eq('user_id',user.id);
     if(performanceError)throw performanceError;
+
     const safePerformances=performances||[];
     const totals=safePerformances.reduce((result,item)=>{
-      result.views+=Number(item.views||0);result.likes+=Number(item.likes||0);
-      result.comments+=Number(item.comments||0);result.shares+=Number(item.shares||0);return result;
+      result.views+=Number(item.views||0);
+      result.likes+=Number(item.likes||0);
+      result.comments+=Number(item.comments||0);
+      result.shares+=Number(item.shares||0);
+      return result;
     },{views:0,likes:0,comments:0,shares:0});
+
+    // Les totaux de cette zone restent ceux des saisies ViralTime, sans addition aux chiffres TikTok.
     totalViews.textContent=totals.views.toLocaleString('fr-FR');
     totalLikes.textContent=totals.likes.toLocaleString('fr-FR');
     totalComments.textContent=totals.comments.toLocaleString('fr-FR');
     totalShares.textContent=totals.shares.toLocaleString('fr-FR');
+
     performanceList.replaceChildren();
     const performanceMap=new Map(safePerformances.map(item=>[item.publication_id,item]));
     let numberOfTracked=0;
-    publications.forEach(publication=>{
-      const performance=performanceMap.get(publication.id);if(!performance)return;
+
+    (publications||[]).forEach(publication=>{
+      const performance=performanceMap.get(publication.id);
+      if(!performance)return;
       numberOfTracked++;
-      const item=document.createElement('div');item.className='performance-publication';
-      const title=document.createElement('h4');title.textContent=publication.title||'Sans titre';
-      const views=document.createElement('p');views.textContent='👁️ Vues : '+Number(performance.views).toLocaleString('fr-FR');
-      const likes=document.createElement('p');likes.textContent='❤️ Likes : '+Number(performance.likes).toLocaleString('fr-FR');
-      const comments=document.createElement('p');comments.textContent='💬 Commentaires : '+Number(performance.comments).toLocaleString('fr-FR');
-      const shares=document.createElement('p');shares.textContent='🔄 Partages : '+Number(performance.shares).toLocaleString('fr-FR');
-      const editButton=document.createElement('button');editButton.type='button';
-      editButton.className='secondary';editButton.textContent='Modifier les statistiques';
+      const item=document.createElement('div');
+      item.className='performance-publication';
+      const title=document.createElement('h4');
+      title.textContent=publication.title||'Sans titre';
+      const views=document.createElement('p');
+      views.textContent='👁️ Vues : '+Number(performance.views||0).toLocaleString('fr-FR');
+      const likes=document.createElement('p');
+      likes.textContent='❤️ Likes : '+Number(performance.likes||0).toLocaleString('fr-FR');
+      const comments=document.createElement('p');
+      comments.textContent='💬 Commentaires : '+Number(performance.comments||0).toLocaleString('fr-FR');
+      const shares=document.createElement('p');
+      shares.textContent='🔄 Partages : '+Number(performance.shares||0).toLocaleString('fr-FR');
+      const editButton=document.createElement('button');
+      editButton.type='button';
+      editButton.className='secondary';
+      editButton.textContent='Modifier les statistiques';
       editButton.addEventListener('click',()=>{
-        performancePublication.value=publication.id;performanceViews.value=performance.views;
-        performanceLikes.value=performance.likes;performanceComments.value=performance.comments;
-        performanceShares.value=performance.shares;performanceForm.scrollIntoView({behavior:'smooth',block:'start'});
+        performancePublication.value=publication.id;
+        performanceViews.value=performance.views??0;
+        performanceLikes.value=performance.likes??0;
+        performanceComments.value=performance.comments??0;
+        performanceShares.value=performance.shares??0;
+        performanceForm.scrollIntoView({behavior:'smooth',block:'start'});
       });
-      item.append(title,views,likes,comments,shares,editButton);performanceList.appendChild(item);
+      item.append(title,views,likes,comments,shares,editButton);
+      performanceList.appendChild(item);
     });
-    if(numberOfTracked===0)performanceList.textContent='Aucune statistique enregistrée pour le moment.';
-    await loadSelectedPerformance();
+
+    if(numberOfTracked===0){
+      performanceList.textContent='Aucune statistique saisie manuellement dans ViralTime pour le moment.';
+    }
+    if(publications?.length)await loadSelectedPerformance();
+    else{
+      performanceViews.value=0;
+      performanceLikes.value=0;
+      performanceComments.value=0;
+      performanceShares.value=0;
+    }
   }catch(error){
     console.error('Erreur de chargement des performances :',error);
-    performanceList.textContent='Impossible de charger les performances : '+error.message;
+    performanceList.textContent='Impossible de charger les statistiques ViralTime : '+error.message;
     showPerformanceMessage('Erreur : '+error.message);
   }
 }
+
+$('refreshSyncedPerformanceBtn').addEventListener('click',async()=>{
+  const button=$('refreshSyncedPerformanceBtn');
+  button.disabled=true;
+  button.textContent='Actualisation...';
+  try{
+    await loadPerformanceData();
+  }finally{
+    button.disabled=false;
+    button.textContent='Actualiser les statistiques TikTok';
+  }
+});
 
 // PAYS ET FUSEAUX HORAIRES
 function normalizeCountry(value){
@@ -1181,7 +1354,7 @@ async function loadAudienceHours(){
 // Recommandation indépendante pour chaque jour.
 // Au moins 2 publications avec statistiques
 // sont nécessaires pour choisir un créneau mesuré.
-// Sinon, référence provisoire : 06h00–08h00.
+// Sinon, repères indépendants : 12h00–14h00 et 18h00–21h00.
 // ======================================
 async function loadPersonalHoursAnalysis(){
   personalHoursAnalysis.replaceChildren();
@@ -1308,7 +1481,8 @@ async function loadPersonalHoursAnalysis(){
     orderedDays.forEach(day=>{
       const dayData=dailyGroups.get(day);
       const slots=Array.from(dayData.slots.values()).sort((a,b)=>a.startHour-b.startHour);
-      const referenceSlot=dayData.slots.get(6);
+      const referenceSlot=dayData.slots.get(12);
+      const eveningReferenceSlots=[dayData.slots.get(18),dayData.slots.get(20)].filter(Boolean);
       const dayName=dayNames[day];
       const formattedDay=dayName.charAt(0).toUpperCase()+dayName.slice(1);
       const dayCard=document.createElement('div');dayCard.className='hours-card';
@@ -1347,7 +1521,7 @@ async function loadPersonalHoursAnalysis(){
       }else{
         recommendation.appendChild(createTextElement('strong','🕒 Horaires de référence'));
         recommendation.appendChild(createTextElement('p','Horaire conseillé pour '+dayName+' :','hours-note'));
-        recommendation.appendChild(createTextElement('h3','06h00 – 08h00'));
+        recommendation.appendChild(createTextElement('h3','12h00 – 14h00 et 18h00 – 21h00'));
         recommendation.appendChild(createTextElement('p',
           'Créneau de référence provisoire à tester.','hours-note'));
         recommendation.appendChild(createTextElement('p',
@@ -1360,14 +1534,13 @@ async function loadPersonalHoursAnalysis(){
 
       // CRÉNEAU DE RÉFÉRENCE AFFICHÉ CHAQUE JOUR
       const reference=document.createElement('div');reference.className='hours-result';
-      reference.appendChild(createTextElement('strong','⭐ Créneau de référence : 06h00 – 08h00'));
-      if(referenceSlot){
-        reference.appendChild(createTextElement('p','Publications enregistrées dans ce créneau : '+referenceSlot.count));
-        reference.appendChild(createTextElement('p','Publications avec statistiques : '+referenceSlot.statsCount,'hours-note'));
-      }else{
-        reference.appendChild(createTextElement('p','Aucune publication enregistrée dans ce créneau pour le moment.','hours-note'));
-        reference.appendChild(createTextElement('p','Ce créneau reste proposé comme horaire de référence à tester.','hours-note'));
-      }
+      reference.appendChild(createTextElement('strong','⭐ Horaires de référence indépendants'));
+      reference.appendChild(createTextElement('p','À tester : 12h00 – 14h00 et 18h00 – 21h00, en heure de Côte d’Ivoire.','hours-note'));
+      const eveningCount=eveningReferenceSlots.reduce((sum,slot)=>sum+slot.count,0);
+      const eveningStatsCount=eveningReferenceSlots.reduce((sum,slot)=>sum+slot.statsCount,0);
+      reference.appendChild(createTextElement('p','Publications observées entre 12h00 et 14h00 : '+(referenceSlot?.count||0)));
+      reference.appendChild(createTextElement('p','Publications observées entre 18h00 et 22h00 : '+eveningCount));
+      reference.appendChild(createTextElement('p','Ces plages restent proposées même sans publication enregistrée. Elles sont des repères de test, pas une garantie de vues.','hours-note'));
       dayCard.appendChild(reference);
 
       // AUTRES CRÉNEAUX OBSERVÉS POUR CE JOUR
@@ -1390,10 +1563,10 @@ async function loadPersonalHoursAnalysis(){
 
     if(analyzedCount===0){
       personalHoursAnalysis.appendChild(createTextElement('p',
-        'Aucune publication confirmée avec une heure réelle connue pour le moment. Ce n’est pas un problème : les sept créneaux de référence 06h00–08h00 restent affichés. Tu peux commencer à les tester sans enregistrer de vidéo ni de statistique dans ViralTime.','hours-note'));
+        'Aucune publication confirmée avec une heure réelle connue pour le moment. Ce n’est pas un problème : les repères 12h00–14h00 et 18h00–21h00 restent affichés chaque jour. Tu peux commencer à les tester sans enregistrer de vidéo ni de statistique dans ViralTime.','hours-note'));
     }else{
       personalHoursAnalysis.appendChild(createTextElement('p',
-        'Les créneaux observés décrivent tes habitudes réelles de publication. Le créneau 06h00–08h00 reste une référence indépendante, même si tu n’as encore rien publié à cette heure.','hours-note'));
+        'Les créneaux observés décrivent tes habitudes réelles de publication. Les plages 12h00–14h00 et 18h00–21h00 restent des références indépendantes, même si tu n’as encore rien publié à ces heures.','hours-note'));
     }
 
     // CLASSEMENT DES CRÉNEAUX MESURÉS
