@@ -290,7 +290,7 @@ small{color:#b9b1d2}
   <div id="performancePage" class="hidden">
     <div class="card">
       <h2>📊 Mes performances</h2>
-      <p>Les statistiques récupérées automatiquement depuis TikTok sont affichées séparément des anciennes saisies manuelles.</p>
+      <p>Retrouve ici les performances récupérées automatiquement depuis ton compte TikTok.</p>
       <div class="hours-card">
         <h3>🎵 Performances TikTok synchronisées</h3>
         <p class="hours-note">Vues, likes, commentaires et partages récupérés directement depuis ton compte TikTok.</p>
@@ -309,6 +309,7 @@ small{color:#b9b1d2}
         <button id="confirmPublishedBtn" type="submit">Confirmer comme publiée</button>
       </form>
       <div id="publishedMessage" class="message hidden" role="status"></div>
+      <div class="hidden" aria-hidden="true">
       <h3>➕ Ajouter manuellement une ancienne vidéo TikTok</h3>
       <p>Tu peux enregistrer une vidéo déjà publiée sur TikTok, même si elle n'a jamais été programmée dans ViralTime.</p>
       <form id="oldVideoForm">
@@ -334,8 +335,9 @@ small{color:#b9b1d2}
         <button id="savePerformanceBtn" type="submit">Enregistrer les statistiques</button>
       </form>
       <div id="performanceMessage" class="message hidden"></div>
+      </div>
     </div>
-    <div class="card">
+    <div class="card hidden" aria-hidden="true">
       <h3>📈 Statistiques saisies ou suivies manuellement dans ViralTime</h3>
       <p class="hours-note">Ces chiffres sont conservés à part : ils ne remplacent pas et ne sont pas additionnés aux statistiques TikTok synchronisées ci-dessus.</p>
       <div class="performance-item"><h3>👁️ Total des vues</h3><div id="totalViews" class="performance-value">0</div></div>
@@ -344,8 +346,8 @@ small{color:#b9b1d2}
       <div class="performance-item"><h3>🔄 Total des partages</h3><div id="totalShares" class="performance-value">0</div></div>
       <h3>Mes publications suivies</h3>
       <div id="performanceList"><p>Aucune statistique enregistrée pour le moment.</p></div>
-      <button id="backPerformanceBtn" class="secondary" type="button">Retour à l'accueil</button>
     </div>
+    <button id="backPerformanceBtn" class="secondary" type="button">Retour à l'accueil</button>
   </div>
 
   <div id="profilePage" class="hidden">
