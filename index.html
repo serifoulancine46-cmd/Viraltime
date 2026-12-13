@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17132c">
 <link rel="manifest" href="./manifest.json">
-<title>ViralTime</title>
+<meta name="description" content="ViralTime : organise tes publications TikTok et découvre tes meilleurs horaires.">
+<title>ViralTime — Tableau de bord créateur</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#100e1b;color:white;font-family:Arial,sans-serif}
@@ -77,6 +78,17 @@ small{color:#b9b1d2}
 .profile-name{color:#c4a7ff;margin:10px 0 5px;font-size:21px}
 .publication-video{display:block;width:100%;max-height:280px;margin-top:12px;border-radius:12px;background:#000}
 .video-file-name{font-size:13px;color:#c4a7ff;overflow-wrap:anywhere}
+
+/* TABLEAU DE BORD PROFESSIONNEL VIRALTIME — ordinateur et Android */
+main:has(#dashboard){max-width:1440px;padding:0 24px 30px}
+#dashboard.app-shell{display:flex;align-items:stretch;gap:28px;min-height:100vh;padding:22px 0 30px}
+#dashboard.app-shell.hidden{display:none!important}
+.vt-sidebar{width:238px;flex:0 0 238px;min-height:calc(100vh - 52px);position:sticky;top:22px;align-self:flex-start;background:#17132c;border:1px solid #33294d;border-radius:22px;padding:22px 15px;display:flex;flex-direction:column;box-shadow:0 16px 40px #08061035}
+.vt-sidebar-brand{display:flex;align-items:center;gap:12px;padding:5px 7px 27px}.vt-sidebar-logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#b6a4ff,#6549bd);font-weight:900;font-size:18px;box-shadow:0 7px 18px #09061170}.vt-sidebar-brand strong{display:block;font-size:17px;color:#fff}.vt-sidebar-brand small{display:block;font-size:11px;color:#9f93c2;margin-top:4px}.vt-sidebar-label{font-size:10px;letter-spacing:1.4px;color:#83769f;font-weight:bold;padding:0 10px 10px}.vt-nav-btn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 13px;margin:3px 0;border-radius:12px;background:transparent;color:#bdb4d2;font-size:13px;font-weight:600}.vt-nav-btn span{width:20px;text-align:center;font-size:18px;color:#a995e8}.vt-nav-btn.active,.vt-nav-btn:hover{background:#2b2345;color:#fff;box-shadow:inset 3px 0 #9b83ff}.vt-sidebar-bottom{margin-top:auto}.vt-sidebar-foot{border-top:1px solid #33294d;margin:17px 8px 0;padding:16px 3px 0;color:#82769e;font-size:11px}.app-main{min-width:0;flex:1;max-width:1120px;margin:0 auto}.app-main>.top-actions{justify-content:flex-end;margin-bottom:12px!important}.app-main #homePage{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:17px;align-items:stretch}.app-main #homePage>.hero-brand{grid-column:1/-1;margin:0;padding:25px 28px;min-height:150px}.app-main #homePage>#welcomeTitle{grid-column:1/-1;margin:5px 0 -7px;font-size:25px}.app-main #homePage>#homeTikTokCard{grid-column:1/-1;margin:0}.app-main #homePage>.card{margin:0;min-width:0}.app-main #homePage>.card:nth-of-type(3){grid-column:1/-1}.app-main #homePage>.card:nth-of-type(4),.app-main #homePage>.card:nth-of-type(5),.app-main #homePage>.card:nth-of-type(6){grid-column:span 4}.app-main #homePage>p{grid-column:1/-1;margin:0}.app-main .card{border:1px solid #33294d;box-shadow:0 10px 26px #08061020}.app-main .hero-brand{box-shadow:0 15px 36px #08061045}.app-main .tiktok-home-card{box-shadow:0 10px 25px #08061022}.vt-mobile-nav{display:none}
+@media(max-width:900px){main:has(#dashboard){padding:0 16px 18px}#dashboard.app-shell{gap:16px}.vt-sidebar{width:205px;flex-basis:205px}.app-main #homePage>.card:nth-of-type(4),.app-main #homePage>.card:nth-of-type(5),.app-main #homePage>.card:nth-of-type(6){grid-column:span 6}}
+@media(max-width:680px){main:has(#dashboard){padding:0 13px 90px}#dashboard.app-shell{display:block;min-height:0;padding:10px 0 0}.vt-sidebar{display:none}.app-main{width:100%;max-width:none}.app-main>.top-actions{margin-bottom:9px!important}.app-main #homePage{display:flex;flex-direction:column;gap:13px}.app-main #homePage>.hero-brand{padding:19px;margin:0;min-height:0}.app-main #homePage>#welcomeTitle{font-size:21px;margin:3px 0 0}.app-main #homePage>#homeTikTokCard{margin:0;padding:14px}.app-main #homePage>.card{margin:0;padding:16px}.vt-mobile-nav{position:fixed;z-index:50;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;gap:3px;padding:8px 5px;background:#17132cf2;border:1px solid #4a3b6a;border-radius:18px;box-shadow:0 8px 30px #05030c99;backdrop-filter:blur(14px)}.vt-mobile-nav button{width:auto;flex:1;margin:0;padding:5px 2px;background:transparent;color:#a99dc5;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:19px;border-radius:10px}.vt-mobile-nav button small{font-size:9px;color:inherit}.vt-mobile-nav button.active{background:#30264d;color:#d8ccff}.app-main #homePage .hero-brand-top{gap:12px}.app-main #homePage .hero-logo{width:52px;height:52px}.app-main #homePage .hero-brand h2{font-size:20px}}
+@media(min-width:681px){.vt-mobile-nav{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -107,7 +119,21 @@ small{color:#b9b1d2}
   <div id="message" class="message hidden" role="status"></div>
 </section>
 
-<section id="dashboard" class="hidden">
+<section id="dashboard" class="hidden app-shell">
+  <aside class="vt-sidebar" aria-label="Navigation principale">
+    <div class="vt-sidebar-brand"><span class="vt-sidebar-logo">VT</span><span><strong>ViralTime</strong><small>Creator dashboard</small></span></div>
+    <div class="vt-sidebar-label">ESPACE CRÉATEUR</div>
+    <button class="vt-nav-btn active" id="navHomeBtn" type="button"><span>⌂</span> Tableau de bord</button>
+    <button class="vt-nav-btn" id="navHoursBtn" type="button"><span>◷</span> Meilleurs horaires</button>
+    <button class="vt-nav-btn" id="navCalendarBtn" type="button"><span>▦</span> Calendrier</button>
+    <button class="vt-nav-btn" id="navPerformanceBtn" type="button"><span>↗</span> Performances</button>
+    <div class="vt-sidebar-bottom">
+      <button class="vt-nav-btn" id="navAccountBtn" type="button"><span>◉</span> Mon compte</button>
+      <button class="vt-nav-btn" id="navSettingsBtn" type="button"><span>⚙</span> Paramètres</button>
+      <div class="vt-sidebar-foot">Publie au bon moment.</div>
+    </div>
+  </aside>
+  <div class="app-main">
   <div class="top-actions" style="justify-content:flex-end;margin-bottom:18px">
     <button id="openAccountBtn" class="icon-button" type="button" aria-label="Mon compte" title="Mon compte">👤</button>
     <button id="openSettingsBtn" class="icon-button" type="button" aria-label="Paramètres" title="Paramètres">⚙️</button>
@@ -381,6 +407,14 @@ small{color:#b9b1d2}
       <button id="backHomeBtn" class="secondary" type="button">Retour à l'accueil</button>
     </div>
   </div>
+  </div><!-- fin app-main -->
+  <nav class="vt-mobile-nav" aria-label="Navigation mobile">
+    <button id="mobileHomeBtn" type="button" class="active"><span>⌂</span><small>Accueil</small></button>
+    <button id="mobileHoursBtn" type="button"><span>◷</span><small>Horaires</small></button>
+    <button id="mobileCalendarBtn" type="button"><span>▦</span><small>Calendrier</small></button>
+    <button id="mobilePerformanceBtn" type="button"><span>↗</span><small>Stats</small></button>
+    <button id="mobileAccountBtn" type="button"><span>◉</span><small>Compte</small></button>
+  </nav>
 </section>
 
 <p style="text-align:center;font-size:12px">ViralTime · Version de développement</p>
@@ -888,6 +922,26 @@ if(!subscription){
 });
 
 // NAVIGATION
+
+function setVtNavActive(page){
+  const map={homePage:['navHomeBtn','mobileHomeBtn'],hoursPage:['navHoursBtn','mobileHoursBtn'],calendarPage:['navCalendarBtn','mobileCalendarBtn'],performancePage:['navPerformanceBtn','mobilePerformanceBtn'],accountPage:['navAccountBtn','mobileAccountBtn']};
+  document.querySelectorAll('.vt-nav-btn,.vt-mobile-nav button').forEach(button=>button.classList.remove('active'));
+  (map[page?.id]||[]).forEach(id=>$(id)?.classList.add('active'));
+}
+const originalShowPage=showPage;
+showPage=function(page,manageHistory=true){originalShowPage(page,manageHistory);setVtNavActive(page);};
+$('navHomeBtn').addEventListener('click',()=>showPage(homePage));
+$('navHoursBtn').addEventListener('click',()=>showPage(hoursPage));
+$('navCalendarBtn').addEventListener('click',()=>showPage(calendarPage));
+$('navPerformanceBtn').addEventListener('click',()=>showPage(performancePage));
+$('navAccountBtn').addEventListener('click',()=>showPage(accountPage));
+$('navSettingsBtn').addEventListener('click',()=>showPage(settingsPage));
+$('mobileHomeBtn').addEventListener('click',()=>showPage(homePage));
+$('mobileHoursBtn').addEventListener('click',()=>showPage(hoursPage));
+$('mobileCalendarBtn').addEventListener('click',()=>showPage(calendarPage));
+$('mobilePerformanceBtn').addEventListener('click',()=>showPage(performancePage));
+$('mobileAccountBtn').addEventListener('click',()=>showPage(accountPage));
+
 $('openHoursBtn').addEventListener('click',()=>showPage(hoursPage));
 $('backHoursBtn').addEventListener('click',navigateBack);
 refreshHoursBtn.addEventListener('click',async()=>{
