@@ -228,17 +228,17 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
           <button id="syncTikTokVideosBtn" type="button" class="secondary">Synchroniser mes vidéos TikTok</button>
         </div>
       </div>
-      <div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div><div id="tiktokVideosMessage" class="message hidden" role="status" aria-live="polite"></div><div id="tiktokVideosList"></div>
+      <button id="openTikTokVideosBtn" type="button" class="vt-outline-button" style="margin-top:12px">Consulter les vidéos et statistiques TikTok →</button><div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div>
     </section>
 
     <div class="vt-section-heading"><div><span class="vt-eyebrow">VUE D'ENSEMBLE</span><h2>Les chiffres de ton suivi</h2></div><button id="openPerformanceBtn" type="button" class="vt-text-link">Voir les statistiques →</button></div>
     <div class="vt-stat-grid">
-      <article class="vt-stat-card vt-stat-blue"><span class="vt-stat-icon">◉</span><span class="vt-stat-label">Vues suivies</span><strong id="homeTotalViews">—</strong><small>Suivi ViralTime</small></article>
-      <article class="vt-stat-card vt-stat-pink"><span class="vt-stat-icon">♥</span><span class="vt-stat-label">J'aime</span><strong id="homeTotalLikes">—</strong><small>Suivi ViralTime</small></article>
-      <article class="vt-stat-card vt-stat-green"><span class="vt-stat-icon">●</span><span class="vt-stat-label">Commentaires</span><strong id="homeTotalComments">—</strong><small>Suivi ViralTime</small></article>
-      <article class="vt-stat-card vt-stat-orange"><span class="vt-stat-icon">↗</span><span class="vt-stat-label">Partages</span><strong id="homeTotalShares">—</strong><small>Suivi ViralTime</small></article>
+      <article class="vt-stat-card vt-stat-blue"><span class="vt-stat-icon">◉</span><span class="vt-stat-label">Vues TikTok</span><strong id="homeTotalViews">—</strong><small>Compte sélectionné</small></article>
+      <article class="vt-stat-card vt-stat-pink"><span class="vt-stat-icon">♥</span><span class="vt-stat-label">J'aime TikTok</span><strong id="homeTotalLikes">—</strong><small>Compte sélectionné</small></article>
+      <article class="vt-stat-card vt-stat-green"><span class="vt-stat-icon">●</span><span class="vt-stat-label">Commentaires</span><strong id="homeTotalComments">—</strong><small>Compte sélectionné</small></article>
+      <article class="vt-stat-card vt-stat-orange"><span class="vt-stat-icon">↗</span><span class="vt-stat-label">Partages</span><strong id="homeTotalShares">—</strong><small>Compte sélectionné</small></article>
     </div>
-    <p class="vt-data-note">Ces chiffres correspondent aux statistiques enregistrées dans ViralTime. Ils restent séparés des statistiques TikTok synchronisées.</p>
+    <p class="vt-data-note">Ces chiffres sont calculés à partir des vidéos TikTok du compte sélectionné. Les saisies manuelles ViralTime restent séparées dans la rubrique Performances.</p>
 
     <div class="vt-home-lower-grid">
       <section class="vt-home-panel vt-progress-panel"><div class="vt-panel-title"><div><span class="vt-eyebrow">TON ESPACE</span><h2>Votre progression</h2></div><span class="vt-panel-emoji">✦</span></div><p>Connecte ton compte TikTok et synchronise tes vidéos pour alimenter tes analyses.</p><div class="vt-progress-track"><span></span></div><div class="vt-progress-foot"><span>Compte et données</span><strong id="homeSetupStatus">À configurer</strong></div><button id="enableNotificationsBtn" type="button" class="vt-soft-button">🔔 Activer les notifications</button><div id="notificationMessage" class="message hidden"></div></section>
@@ -389,6 +389,7 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
         <h3>🎵 Performances TikTok synchronisées</h3>
         <p class="hours-note">Vues, likes, commentaires et partages récupérés directement depuis ton compte TikTok.</p>
         <button id="refreshSyncedPerformanceBtn" class="secondary" type="button">Actualiser les statistiques TikTok</button>
+        <div id="tiktokVideosMessage" class="message hidden" role="status" aria-live="polite"></div>
         <div id="tiktokPerformanceSummary" class="message">Chargement des statistiques TikTok...</div>
         <div id="tiktokPerformanceList"></div>
       </div>
@@ -1011,6 +1012,7 @@ refreshHoursBtn.addEventListener('click',async()=>{
 $('openCalendarBtn').addEventListener('click',()=>showPage(calendarPage));
 $('backCalendarBtn').addEventListener('click',navigateBack);
 $('openPerformanceBtn').addEventListener('click',()=>showPage(performancePage));
+$('openTikTokVideosBtn')?.addEventListener('click',()=>showPage(performancePage));
 $('backPerformanceBtn').addEventListener('click',navigateBack);
 $('backHomeBtn').addEventListener('click',navigateBack);
 $('openAccountBtn').addEventListener('click',()=>showPage(accountPage));
@@ -1239,6 +1241,7 @@ async function syncAllTikTokVideos(accountId,onProgress){
     });
     let batch={};try{batch=await response.json();}catch{}
     if(!response.ok||!batch.success)throw new Error(batch.error||'La synchronisation TikTok a échoué (HTTP '+response.status+').');
+    if(accountId&&String(batch.account_id||'')!==String(accountId))throw new Error('Les données reçues ne correspondent pas au compte TikTok sélectionné. Les statistiques n’ont pas été remplacées.');
     result=batch;batches++;
     (Array.isArray(batch.videos)?batch.videos:[]).forEach(video=>{
       const key=video.id||video.video_id||video.share_url;
@@ -1279,6 +1282,7 @@ function renderSyncedTikTokPerformance(videos){
   const list=$('tiktokPerformanceList');
   list.replaceChildren();
   if(!videos.length){
+    ['homeTotalViews','homeTotalLikes','homeTotalComments','homeTotalShares'].forEach(id=>{const node=$(id);if(node)node.textContent='0';});
     summary.textContent='Aucune vidéo TikTok synchronisée n’a été renvoyée pour le moment.';
     return;
   }
@@ -1289,6 +1293,8 @@ function renderSyncedTikTokPerformance(videos){
     sum.shares+=Number(video.share_count||0);
     return sum;
   },{views:0,likes:0,comments:0,shares:0});
+  const homeTotals={homeTotalViews:totals.views,homeTotalLikes:totals.likes,homeTotalComments:totals.comments,homeTotalShares:totals.shares};
+  Object.entries(homeTotals).forEach(([id,value])=>{const node=$(id);if(node)node.textContent=Number(value).toLocaleString('fr-FR');});
   summary.textContent=
     videos.length+' vidéo(s) synchronisée(s) · '+
     totals.views.toLocaleString('fr-FR')+' vues · '+
@@ -1367,6 +1373,7 @@ async function loadPerformanceData(){
     }catch(tiktokError){
       console.error('Erreur de chargement des statistiques TikTok :',tiktokError);
       $('tiktokPerformanceSummary').textContent='Impossible de récupérer les statistiques TikTok : '+tiktokError.message;
+      ['homeTotalViews','homeTotalLikes','homeTotalComments','homeTotalShares'].forEach(id=>{const node=$(id);if(node)node.textContent='—';});
       $('tiktokPerformanceList').replaceChildren();
     }
 
@@ -1418,8 +1425,7 @@ async function loadPerformanceData(){
     totalLikes.textContent=totals.likes.toLocaleString('fr-FR');
     totalComments.textContent=totals.comments.toLocaleString('fr-FR');
     totalShares.textContent=totals.shares.toLocaleString('fr-FR');
-    const homeMetricValues={homeTotalViews:totals.views,homeTotalLikes:totals.likes,homeTotalComments:totals.comments,homeTotalShares:totals.shares};
-    Object.entries(homeMetricValues).forEach(([id,value])=>{const node=$(id);if(node)node.textContent=Number(value).toLocaleString('fr-FR');});
+    // Les statistiques manuelles restent dans cette page et ne remplacent plus les totaux TikTok du tableau de bord.
 
     performanceList.replaceChildren();
     const performanceMap=new Map(safePerformances.map(item=>[item.publication_id,item]));
@@ -1840,7 +1846,6 @@ const TIKTOK_AUTH_FUNCTION=SUPABASE_URL+'/functions/v1/tiktok-auth';
 const TIKTOK_VIDEOS_FUNCTION=SUPABASE_URL+'/functions/v1/sync-tiktok-videos';
 const syncTikTokVideosBtn=$('syncTikTokVideosBtn');
 const tiktokVideosMessage=$('tiktokVideosMessage');
-const tiktokVideosList=$('tiktokVideosList');
 let hasTikTokProfile=false;
 const tiktokAccountSelect=$('tiktokAccountSelect');
 const addTikTokAccountBtn=$('addTikTokAccountBtn');
@@ -1921,8 +1926,9 @@ async function startTikTokConnection(){
 
 async function syncTikTokVideos(){
   syncTikTokVideosBtn.disabled=true;syncTikTokVideosBtn.textContent='Synchronisation en cours...';
+  $('tiktokPerformanceSummary').textContent='Chargement des statistiques du compte sélectionné...';
+  $('tiktokPerformanceList').replaceChildren();
   tiktokVideosMessage.textContent='ViralTime parcourt les vidéos de ce compte TikTok...';tiktokVideosMessage.classList.remove('hidden');
-  tiktokVideosList.replaceChildren();
   try{
     const accountId=getSelectedTikTokAccountId();
     if(!accountId)throw new Error('Connecte d’abord un compte TikTok.');
@@ -1930,19 +1936,12 @@ async function syncTikTokVideos(){
     const videos=Array.isArray(result.videos)?result.videos:[];
     renderSyncedTikTokPerformance(videos);
     tiktokVideosMessage.textContent=(result.count||videos.length)+' vidéo(s) accessibles synchronisées. '+(result.selection==='top_100_by_views'?'Les 100 vidéos les plus vues sont affichées pour l’analyse.':'Toutes les vidéos récupérées sont affichées pour l’analyse.')+(result.scan_complete?'':' Le parcours a atteint sa limite de sécurité ; appuie à nouveau pour continuer.');
-    videos.forEach(video=>{
-      const card=document.createElement('article');card.className='tiktok-video-card';
-      if(video.cover_image_url){const image=document.createElement('img');image.src=video.cover_image_url;image.alt='Miniature de la vidéo TikTok';image.loading='lazy';card.appendChild(image);}else{const placeholder=document.createElement('div');placeholder.textContent='♪';placeholder.style.cssText='width:88px;height:112px;border-radius:9px;background:#17132c;display:grid;place-items:center;font-size:30px;color:#9b83ff';card.appendChild(placeholder);}
-      const details=document.createElement('div');
-      const title=document.createElement('h4');title.textContent=video.title||video.video_description||'Vidéo TikTok';details.appendChild(title);
-      const stats=document.createElement('p');stats.className='tiktok-video-stats';stats.textContent='👁 '+Number(video.view_count||0).toLocaleString('fr-FR')+' vues · ❤️ '+Number(video.like_count||0).toLocaleString('fr-FR')+' · 💬 '+Number(video.comment_count||0).toLocaleString('fr-FR')+' · 🔄 '+Number(video.share_count||0);details.appendChild(stats);
-      if(video.create_time){const date=document.createElement('p');date.textContent='Publiée le '+new Date(video.create_time).toLocaleDateString('fr-FR',{timeZone:'Africa/Abidjan'});details.appendChild(date);}
-      if(video.share_url){const link=document.createElement('a');link.className='tiktok-video-link';link.href=video.share_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Voir sur TikTok ↗';details.appendChild(link);}
-      card.appendChild(details);tiktokVideosList.appendChild(card);
-    });
     await loadPersonalHoursAnalysis();
   }catch(error){
     console.error('Erreur de synchronisation des vidéos TikTok :',error);
+    ['homeTotalViews','homeTotalLikes','homeTotalComments','homeTotalShares'].forEach(id=>{const node=$(id);if(node)node.textContent='—';});
+    $('tiktokPerformanceSummary').textContent=error.message||'Impossible de récupérer les statistiques TikTok.';
+    $('tiktokPerformanceList').replaceChildren();
     tiktokVideosMessage.textContent=error.message||'Impossible de récupérer les vidéos TikTok.';
   }finally{syncTikTokVideosBtn.disabled=false;syncTikTokVideosBtn.textContent='Synchroniser mes vidéos TikTok';}
 }
@@ -1960,8 +1959,8 @@ tiktokAccountSelect.addEventListener('change',async()=>{
     console.warn('Impossible de mémoriser le compte TikTok sélectionné :',error);
   }
   renderSelectedTikTokAccount();
+  ['homeTotalViews','homeTotalLikes','homeTotalComments','homeTotalShares'].forEach(id=>{const node=$(id);if(node)node.textContent='—';});
   tiktokVideosCache={accountId:null,videos:[],count:0,selection:'all_available',syncedAt:null};
-  tiktokVideosList.replaceChildren();
   tiktokVideosMessage.textContent='Chargement des vidéos du compte sélectionné...';
   tiktokVideosMessage.classList.remove('hidden');
   await syncTikTokVideos();
