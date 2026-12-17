@@ -120,6 +120,15 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
 .vt-account-card{background:#fff!important;border:1px solid #f0dfd1!important;border-radius:18px;padding:17px!important;margin:0!important;box-shadow:0 7px 20px #8b5b320b!important}
 .vt-account-summary{display:flex;align-items:center;gap:13px}.vt-account-identity{min-width:0;flex:1}.vt-account-label{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#a88a75;margin-bottom:4px}.app-main .tiktok-home-name{color:#30271f;font-size:16px}.app-main .tiktok-home-avatar,.app-main .tiktok-home-avatar-fallback{border-color:#f29a5b;background:#fff0e2;color:#bd642d}.app-main .tiktok-home-status{background:#e9f8ef;color:#24804a}.app-main .tiktok-home-note{margin:9px 0 0;color:#927d6e;font-size:11px}.vt-outline-button{width:auto!important;margin:0!important;padding:9px 13px!important;font-size:12px!important;white-space:nowrap}
 .vt-accounts-panel{background:#fff8f2!important;border:1px solid #f1dfce!important;border-radius:13px!important;margin:12px 0!important}.vt-account-actions{display:flex;gap:9px;flex-wrap:wrap}.vt-account-actions button{width:auto;flex:1;min-width:180px}
+.vt-accounts-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0!important;padding:12px 14px!important;border:1px solid #f0dfd1!important;border-radius:13px!important;background:#fff8f2!important;color:#34271f!important;text-align:left;font-size:13px;font-weight:750}
+.vt-accounts-toggle-label{display:flex;align-items:center;gap:9px;min-width:0}
+.vt-accounts-toggle-label:before{content:"♪";display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:#ffe5d0;color:#ce7135;font-size:17px}
+.vt-accounts-toggle-text{overflow-wrap:anywhere}
+.vt-accounts-chevron{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#ffe9d8;color:#c86c31;font-size:19px;line-height:1;transition:transform .18s ease}
+.vt-accounts-toggle[aria-expanded="true"] .vt-accounts-chevron{transform:rotate(180deg)}
+.vt-accounts-content[hidden]{display:none!important}
+.vt-accounts-content{padding-top:2px}
+
 .vt-section-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:2px 0 -5px}.vt-section-heading h2,.vt-panel-title h2{font-size:18px;margin:0;color:#30271f}.vt-text-link{width:auto!important;margin:0!important;padding:7px 0!important;background:transparent!important;color:#cf702f!important;font-size:12px!important}
 .vt-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.vt-stat-card{position:relative;min-width:0;padding:16px;border:1px solid;border-radius:16px;display:flex;flex-direction:column;gap:5px}.vt-stat-blue{background:#edf6ff;border-color:#d6e8fa}.vt-stat-pink{background:#fff0f1;border-color:#f7dadd}.vt-stat-green{background:#edfaf2;border-color:#d5efdf}.vt-stat-orange{background:#fff4e8;border-color:#f5dfc9}.vt-stat-icon{font-size:19px;font-weight:bold}.vt-stat-label{font-size:11px;color:#76685e}.vt-stat-card strong{font-size:25px;line-height:1.1;color:#30271f}.vt-stat-card small{font-size:10px;color:#8d7b6e}.vt-stat-blue .vt-stat-icon{color:#438bd2}.vt-stat-pink .vt-stat-icon{color:#e76b81}.vt-stat-green .vt-stat-icon{color:#36a66b}.vt-stat-orange .vt-stat-icon{color:#e58b39}.vt-data-note{font-size:10px!important;color:#988779!important;margin:-10px 0 0!important}
 .vt-home-lower-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:14px}.vt-home-panel{background:#fff;border:1px solid #f0dfd1;border-radius:18px;padding:18px;box-shadow:0 7px 20px #8b5b320b;min-width:0}.vt-panel-title{display:flex;align-items:center;justify-content:space-between}.vt-panel-title h2{font-size:17px}.vt-panel-emoji{font-size:23px;color:#ee944e}.vt-home-panel>p{font-size:12px;margin:12px 0;color:#847367}.vt-progress-track{height:9px;border-radius:20px;background:#f6e9dc;overflow:hidden;margin:18px 0 8px}.vt-progress-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#ffb36f,#ed7935);border-radius:20px}.vt-progress-foot{display:flex;justify-content:space-between;font-size:11px;color:#8c7b6e}.vt-progress-foot strong{color:#c96d32}.app-main .vt-soft-button{background:#fff0e3!important;color:#b75e26!important;border:1px solid #f5d2b6!important;margin-top:16px}.vt-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}.vt-quick-actions button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;min-width:0;margin:0;padding:13px 10px!important;background:#fff7ef!important;color:#34291f!important;border:1px solid #f2dfcd!important;border-radius:13px!important}.vt-quick-actions button span{display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#ffe4cc;color:#d97836;font-size:18px}.vt-quick-actions button b{font-size:11px;color:#392c23}.vt-quick-actions button small{font-size:9px;color:#8c7b6e;line-height:1.3}.vt-home-footer{text-align:center;font-size:10px!important;color:#ad9b8c!important;margin:0!important}
@@ -202,14 +211,23 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
         <button id="openProfileBtn" type="button" class="vt-outline-button">Gérer le profil</button>
       </div>
       <p id="homeTikTokNote" class="tiktok-home-note">Connecte ton compte pour retrouver ici les informations récupérées depuis TikTok.</p>
-      <div id="tiktokAccountsPanel" class="hours-result vt-accounts-panel">
-        <label for="tiktokAccountSelect"><strong>Comptes TikTok reliés</strong></label>
-        <select id="tiktokAccountSelect" style="width:100%;margin-top:8px" aria-label="Choisir le compte TikTok à analyser"><option value="">Chargement des comptes...</option></select>
-        <p id="tiktokAccountsNote" class="hours-note">Chaque compte conserve ses propres vidéos et statistiques.</p>
-        <button id="addTikTokAccountBtn" type="button" class="secondary">＋ Ajouter un autre compte TikTok</button>
-        <div id="tiktokAccountsMessage" class="message hidden" role="status" aria-live="polite"></div>
+      <button id="tiktokAccountsToggle" class="vt-accounts-toggle" type="button" aria-expanded="false" aria-controls="tiktokAccountsContent">
+        <span class="vt-accounts-toggle-label"><span id="tiktokAccountsToggleText" class="vt-accounts-toggle-text">Compte TikTok connecté · chargement…</span></span>
+        <span id="tiktokAccountsChevron" class="vt-accounts-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="tiktokAccountsContent" class="vt-accounts-content" hidden>
+        <div id="tiktokAccountsPanel" class="hours-result vt-accounts-panel">
+          <label for="tiktokAccountSelect"><strong>Comptes TikTok reliés</strong></label>
+          <select id="tiktokAccountSelect" style="width:100%;margin-top:8px" aria-label="Choisir le compte TikTok à analyser"><option value="">Chargement des comptes...</option></select>
+          <p id="tiktokAccountsNote" class="hours-note">Chaque compte conserve ses propres vidéos et statistiques.</p>
+          <button id="addTikTokAccountBtn" type="button" class="secondary">＋ Ajouter un autre compte TikTok</button>
+          <div id="tiktokAccountsMessage" class="message hidden" role="status" aria-live="polite"></div>
+        </div>
+        <div class="vt-account-actions">
+          <button id="connectTikTokBtn" type="button">Reconnecter / relier un compte TikTok</button>
+          <button id="syncTikTokVideosBtn" type="button" class="secondary">Synchroniser mes vidéos TikTok</button>
+        </div>
       </div>
-      <div class="vt-account-actions"><button id="connectTikTokBtn" type="button">Connecter mon compte TikTok</button><button id="syncTikTokVideosBtn" type="button" class="secondary">Synchroniser mes vidéos TikTok</button></div>
       <div id="tiktokConnectionMessage" class="message hidden" role="status" aria-live="polite"></div><div id="tiktokVideosMessage" class="message hidden" role="status" aria-live="polite"></div><div id="tiktokVideosList"></div>
     </section>
 
@@ -720,12 +738,12 @@ window.addEventListener('popstate',event=>{
 });
 function showDashboard(user){
   authSection.classList.add('hidden');dashboard.classList.remove('hidden');showPage(homePage);
-  if(connectTikTokBtn){connectTikTokBtn.disabled=false;connectTikTokBtn.textContent='Connecter mon compte TikTok';}
+  if(connectTikTokBtn){connectTikTokBtn.disabled=false;connectTikTokBtn.textContent='Reconnecter / relier un compte TikTok';}
   if(connectTikTokFromProfileBtn){connectTikTokFromProfileBtn.disabled=false;connectTikTokFromProfileBtn.textContent='Connecter mon compte TikTok';}
   displayAvatar(null);
   const firstName=user.user_metadata?.first_name||'';
   welcomeTitle.textContent=firstName?'Bienvenue, '+firstName+' 👋':'Bienvenue, Créateur 👋';
-  loadTikTokProfile();loadTikTokAccounts();loadPublications();loadPerformanceData();
+  loadTikTokProfile();loadPublications();loadTikTokAccounts().then(()=>loadPerformanceData());
 }
 function showAuth(){dashboard.classList.add('hidden');authSection.classList.remove('hidden');}
 
@@ -1149,10 +1167,45 @@ function getSelectedTikTokAccountId(){
   return selector?.value||selectedTikTokAccountId||null;
 }
 
+function getTikTokSelectionStorageKey(userId){
+  return 'viraltime_selected_tiktok_account_'+String(userId||'');
+}
+
+function saveSelectedTikTokAccountId(accountId,userId){
+  if(!accountId||!userId)return;
+  try{localStorage.setItem(getTikTokSelectionStorageKey(userId),accountId);}catch(error){
+    console.warn('La mémorisation du compte TikTok sélectionné est indisponible :',error);
+  }
+}
+
+function updateTikTokAccountsToggle(){
+  const label=$('tiktokAccountsToggleText');
+  if(!label)return;
+  const account=tiktokAccountsCache.find(item=>item.id===getSelectedTikTokAccountId());
+  if(!account){
+    label.textContent='Aucun compte TikTok connecté';
+    return;
+  }
+  const profile=account.profile||{};
+  const username=profile.username||profile.display_name||'Compte TikTok';
+  label.textContent=username+(account.is_default?' · principal':' · compte sélectionné');
+}
+
+const tiktokAccountsToggle=$('tiktokAccountsToggle');
+const tiktokAccountsContent=$('tiktokAccountsContent');
+if(tiktokAccountsToggle&&tiktokAccountsContent){
+  tiktokAccountsToggle.addEventListener('click',()=>{
+    const isOpen=tiktokAccountsToggle.getAttribute('aria-expanded')==='true';
+    tiktokAccountsToggle.setAttribute('aria-expanded',String(!isOpen));
+    tiktokAccountsContent.hidden=isOpen;
+  });
+}
+
 function renderSelectedTikTokAccount(){
   const account=tiktokAccountsCache.find(item=>item.id===getSelectedTikTokAccountId());
   if(!account)return;
   const profile=account.profile||{};
+  updateTikTokAccountsToggle();
   const displayName=profile.display_name||profile.username||'Compte TikTok relié';
   $('homeTikTokName').textContent=displayName;
   $('homeTikTokStatus').textContent=account.is_default?'Compte principal connecté':'Compte secondaire connecté';
@@ -1171,6 +1224,12 @@ async function syncAllTikTokVideos(accountId,onProgress){
   if(!session?.access_token)throw new Error('Connecte-toi d’abord à ViralTime.');
   const cursorKey=accountId||'default';
   let cursor=tiktokSyncCursors[cursorKey]??null,result=null,batches=0;
+  const existingVideos=tiktokVideosCache.accountId===accountId?tiktokVideosCache.videos:[];
+  const collectedVideos=new Map();
+  existingVideos.forEach(video=>{
+    const key=video.id||video.video_id||video.share_url;
+    if(key)collectedVideos.set(String(key),video);
+  });
   const maxBatches=50;
   do{
     const response=await fetch(TIKTOK_VIDEOS_FUNCTION,{
@@ -1181,6 +1240,11 @@ async function syncAllTikTokVideos(accountId,onProgress){
     let batch={};try{batch=await response.json();}catch{}
     if(!response.ok||!batch.success)throw new Error(batch.error||'La synchronisation TikTok a échoué (HTTP '+response.status+').');
     result=batch;batches++;
+    (Array.isArray(batch.videos)?batch.videos:[]).forEach(video=>{
+      const key=video.id||video.video_id||video.share_url;
+      if(key)collectedVideos.set(String(key),video);
+      else collectedVideos.set('batch-'+batches+'-'+collectedVideos.size,video);
+    });
     cursor=batch.has_more?batch.next_cursor:null;
     if(typeof onProgress==='function')onProgress(batches,batch.has_more===true);
     if(batch.has_more&&cursor===null)throw new Error('TikTok indique encore des vidéos, mais ne fournit pas de curseur pour continuer. Réessaie plus tard.');
@@ -1188,7 +1252,10 @@ async function syncAllTikTokVideos(accountId,onProgress){
   if(!result)throw new Error('TikTok n’a renvoyé aucune réponse exploitable.');
   if(result.has_more&&cursor!==null)tiktokSyncCursors[cursorKey]=cursor;
   else delete tiktokSyncCursors[cursorKey];
-  tiktokVideosCache={accountId:result.account_id||accountId||null,videos:Array.isArray(result.videos)?result.videos:[],count:Number(result.count||0),selection:result.selection||'all_available',syncedAt:result.synced_at||null};
+  const combinedVideos=Array.from(collectedVideos.values());
+  result.videos=combinedVideos;
+  result.count=Math.max(Number(result.count||0),combinedVideos.length);
+  tiktokVideosCache={accountId:result.account_id||accountId||null,videos:combinedVideos,count:result.count,selection:result.selection||'all_available',syncedAt:result.synced_at||new Date().toISOString()};
   return {...result,batches,scan_complete:!result.has_more};
 }
 
@@ -1290,9 +1357,12 @@ async function loadPerformanceData(){
     if(userError)throw userError;
     if(!user)throw new Error('Connecte-toi pour consulter tes performances.');
 
-    // Source TikTok séparée : elle est chargée même si aucune publication ViralTime n'existe.
+    // Source TikTok séparée : charger les données du compte actuellement sélectionné.
     try{
-      const syncedVideos=await fetchSyncedTikTokVideos();
+      const activeAccountId=getSelectedTikTokAccountId();
+      const syncedVideos=tiktokVideosCache.accountId===activeAccountId&&tiktokVideosCache.syncedAt
+        ?tiktokVideosCache.videos
+        :await fetchSyncedTikTokVideos(activeAccountId);
       renderSyncedTikTokPerformance(syncedVideos);
     }catch(tiktokError){
       console.error('Erreur de chargement des statistiques TikTok :',tiktokError);
@@ -1791,15 +1861,20 @@ async function loadTikTokAccounts(){
     const {data:{session},error:sessionError}=await supabase.auth.getSession();
     if(sessionError)throw sessionError;
     if(!session?.access_token)throw new Error('Connecte-toi à ViralTime pour charger tes comptes.');
+    let rememberedAccountId='';
+    try{rememberedAccountId=localStorage.getItem(getTikTokSelectionStorageKey(session.user.id))||'';}catch(error){
+      console.warn('Lecture du compte TikTok mémorisé impossible :',error);
+    }
     const response=await fetch(TIKTOK_ACCOUNTS_FUNCTION,{method:'GET',headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_KEY}});
     let result={};try{result=await response.json();}catch{}
     if(!response.ok||!result.success)throw new Error(result.error||'Impossible de charger les comptes TikTok.');
     tiktokAccountsCache=Array.isArray(result.accounts)?result.accounts:[];
-    const previous=selectedTikTokAccountId||tiktokAccountSelect.value;
+    const previous=selectedTikTokAccountId||rememberedAccountId||tiktokAccountSelect.value;
     tiktokAccountSelect.replaceChildren();
     if(!tiktokAccountsCache.length){
       tiktokAccountSelect.add(new Option('Aucun compte TikTok relié',''));
       selectedTikTokAccountId='';
+      updateTikTokAccountsToggle();
       $('tiktokAccountsPanel').classList.remove('hidden');
       if(tiktokAccountsMessage){tiktokAccountsMessage.textContent='Connecte ton premier compte TikTok pour commencer.';tiktokAccountsMessage.classList.remove('hidden');}
       return;
@@ -1811,8 +1886,11 @@ async function loadTikTokAccounts(){
     });
     const chosen=tiktokAccountsCache.find(a=>a.id===previous)||tiktokAccountsCache.find(a=>a.is_default)||tiktokAccountsCache[0];
     tiktokAccountSelect.value=chosen.id;selectedTikTokAccountId=chosen.id;
+    saveSelectedTikTokAccountId(chosen.id,session.user.id);
     renderSelectedTikTokAccount();
     if(tiktokAccountsMessage){tiktokAccountsMessage.textContent=tiktokAccountsCache.length+' compte(s) TikTok relié(s). Les données restent séparées.';tiktokAccountsMessage.classList.remove('hidden');}
+    // Recharge automatiquement les vidéos du compte actif, y compris après actualisation.
+    await syncTikTokVideos();
   }catch(error){
     console.error('Chargement des comptes TikTok :',error);
     tiktokAccountSelect.replaceChildren(new Option('Impossible de charger les comptes',''));
@@ -1850,6 +1928,7 @@ async function syncTikTokVideos(){
     if(!accountId)throw new Error('Connecte d’abord un compte TikTok.');
     const result=await syncAllTikTokVideos(accountId,(batch,more)=>{tiktokVideosMessage.textContent='Analyse de l’historique TikTok · étape '+batch+(more?' · poursuite du parcours...':' · presque terminé...');});
     const videos=Array.isArray(result.videos)?result.videos:[];
+    renderSyncedTikTokPerformance(videos);
     tiktokVideosMessage.textContent=(result.count||videos.length)+' vidéo(s) accessibles synchronisées. '+(result.selection==='top_100_by_views'?'Les 100 vidéos les plus vues sont affichées pour l’analyse.':'Toutes les vidéos récupérées sont affichées pour l’analyse.')+(result.scan_complete?'':' Le parcours a atteint sa limite de sécurité ; appuie à nouveau pour continuer.');
     videos.forEach(video=>{
       const card=document.createElement('article');card.className='tiktok-video-card';
@@ -1865,20 +1944,27 @@ async function syncTikTokVideos(){
   }catch(error){
     console.error('Erreur de synchronisation des vidéos TikTok :',error);
     tiktokVideosMessage.textContent=error.message||'Impossible de récupérer les vidéos TikTok.';
-  }finally{syncTikTokVideosBtn.disabled=false;syncTikTokVideosBtn.textContent='Actualiser les vidéos du compte sélectionné';}
+  }finally{syncTikTokVideosBtn.disabled=false;syncTikTokVideosBtn.textContent='Synchroniser mes vidéos TikTok';}
 }
 
 syncTikTokVideosBtn.addEventListener('click',syncTikTokVideos);
 connectTikTokBtn.addEventListener('click',startTikTokConnection);
 connectTikTokFromProfileBtn.addEventListener('click',startTikTokConnection);
 addTikTokAccountBtn.addEventListener('click',startTikTokConnection);
-tiktokAccountSelect.addEventListener('change',()=>{
+tiktokAccountSelect.addEventListener('change',async()=>{
   selectedTikTokAccountId=tiktokAccountSelect.value;
+  try{
+    const {data:{session}}=await supabase.auth.getSession();
+    saveSelectedTikTokAccountId(selectedTikTokAccountId,session?.user?.id);
+  }catch(error){
+    console.warn('Impossible de mémoriser le compte TikTok sélectionné :',error);
+  }
   renderSelectedTikTokAccount();
   tiktokVideosCache={accountId:null,videos:[],count:0,selection:'all_available',syncedAt:null};
-  tiktokVideosMessage.textContent='Compte sélectionné. Synchronise ses vidéos pour actualiser les résultats.';
+  tiktokVideosList.replaceChildren();
+  tiktokVideosMessage.textContent='Chargement des vidéos du compte sélectionné...';
   tiktokVideosMessage.classList.remove('hidden');
-  loadPersonalHoursAnalysis();
+  await syncTikTokVideos();
 });
 
 // Résultat du retour OAuth TikTok vers ViralTime.
@@ -1889,7 +1975,7 @@ if(tiktokReturnStatus){
   if(tiktokReturnStatus==='connected'){
     showTikTokConnectionMessage('Connexion TikTok réussie ! Ton compte est maintenant relié à ViralTime.');
     if(tiktokReturnAccountId)selectedTikTokAccountId=tiktokReturnAccountId;
-    loadTikTokAccounts();
+    // showDashboard chargera les comptes et synchronisera le compte retourné par OAuth.
   }else{
     showTikTokConnectionMessage('La connexion TikTok n’a pas abouti. Vérifie les autorisations et réessaie.',true);
   }
@@ -2063,4 +2149,4 @@ supabase.auth.onAuthStateChange((event,session)=>{
 });
 </script>
 </body>
-</html>o
+</html>
