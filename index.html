@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -598,7 +597,7 @@ avatarFile.addEventListener('change',async()=>{
     const {data:{user}}=await supabase.auth.getUser();
     if(user)await loadAvatar(user);else displayAvatar(null);
     alert('Impossible d’enregistrer la photo : '+error.message);
-  }finally{
+}finally{
     avatarButton.disabled=false;profileAvatarButton.disabled=false;avatarFile.value='';
   }
 });
@@ -1198,7 +1197,7 @@ const tiktokAccountsContent=$('tiktokAccountsContent');
 if(tiktokAccountsToggle&&tiktokAccountsContent){
   tiktokAccountsToggle.addEventListener('click',()=>{
     const isOpen=tiktokAccountsToggle.getAttribute('aria-expanded')==='true';
-    tiktokAccountsToggle.setAttribute('aria-expanded',String(!isOpen));
+tiktokAccountsToggle.setAttribute('aria-expanded',String(!isOpen));
     tiktokAccountsContent.hidden=isOpen;
   });
 }
@@ -1622,6 +1621,12 @@ async function loadPersonalHoursAnalysis(){
     }
 
     const useTikTokData=syncedTikTokVideos.length>0;
+    // Jusqu’à 100 vidéos : tout analyser. Au-delà : analyser les 100 plus vues.
+    const videosForAnalysis=useTikTokData
+      ? [...syncedTikTokVideos]
+          .sort((a,b)=>Number(b.view_count||0)-Number(a.view_count||0))
+          .slice(0,100)
+      : [];
     const hourGroups=Array.from({length:24},(_,hour)=>({hour,count:0,statsCount:0,views:0,likes:0,comments:0,shares:0}));
     let analyzedCount=0,statsCount=0,excludedUnknownTime=0,statsUnavailable=false;
     const getHourForDate=date=>{
@@ -1640,7 +1645,7 @@ async function loadPersonalHoursAnalysis(){
     };
 
     if(useTikTokData){
-      syncedTikTokVideos.forEach(video=>{
+      videosForAnalysis.forEach(video=>{
         const date=getTikTokVideoDate(video.create_time);
         addPublication(date,{views:video.view_count,likes:video.like_count,comments:video.comment_count,shares:video.share_count});
       });
@@ -1697,7 +1702,21 @@ async function loadPersonalHoursAnalysis(){
       personalHoursAnalysis.appendChild(createTextElement('p','Les heures sont comparées individuellement (00h à 23h), sans regrouper les journées ni imposer de créneau de deux heures. Une seule vidéo peut déjà donner un premier indice.','hours-note'));
       personalHoursAnalysis.appendChild(createTextElement('p','Les moyennes observées ne prouvent pas qu’une heure provoque davantage de vues et ne garantissent pas la visibilité future.','hours-note'));
     }else{
-      personalHoursAnalysis.appendChild(createTextElement('p','Pas encore assez de vidéos avec statistiques pour dégager une heure personnalisée. ViralTime te propose provisoirement des heures de référence à tester : 12h00–14h00 et 18h00–21h00, dans le fuseau de ton audience lorsqu’il est connu.','hours-note'));
+      personalHoursAnalysis.appendChild(createTextElement('p','Pas encore assez de vidéos avec statistiques pour dégager une heure personnalisée.','hours-note'));
+    }
+
+    // Repères généraux affichés séparément des résultats personnels lorsque l’échantillon est faible.
+    const limitedEvidence=statsCount<5||ranked.length<2;
+    if(limitedEvidence){
+      const referenceHours=[8,10,13,17,19];
+      personalHoursAnalysis.appendChild(createTextElement('h3','🧭 Heures de référence à tester'));
+      personalHoursAnalysis.appendChild(createTextElement('p','En attendant des données personnelles suffisantes, voici des heures de test indicatives, adaptées au fuseau de ton audience. Elles ne proviennent pas de tes statistiques TikTok.','hours-note'));
+      referenceHours.forEach(hour=>{
+        const card=document.createElement('div');card.className='hours-card';
+        card.appendChild(createTextElement('h3',formatHour(hour)));
+        card.appendChild(createTextElement('p','Heure de référence · à tester','hours-note'));
+        personalHoursAnalysis.appendChild(card);
+      });
     }
     personalHoursAnalysis.appendChild(createTextElement('h3','📌 Autres heures observées'));
     const observed=hourGroups.filter(group=>group.count>0).sort((a,b)=>a.hour-b.hour);
@@ -1798,7 +1817,7 @@ async function loadSelectedPerformance(){
     if(data){
       performanceViews.value=data.views;performanceLikes.value=data.likes;
       performanceComments.value=data.comments;performanceShares.value=data.shares;
-    }else{
+}else{
       performanceViews.value=0;performanceLikes.value=0;performanceComments.value=0;performanceShares.value=0;
     }
     performanceMessage.classList.add('hidden');
