@@ -1445,6 +1445,9 @@ function renderSyncedTikTokPerformance(videos){
     rankedItems.slice(0,5).forEach((video,index)=>createVideoCard(video,index,true,cards,label));
   }
 
+  const engagementRankedVideos=[...videos].filter(video=>getVideoMetrics(video).engagement!==null)
+    .sort((a,b)=>getVideoMetrics(b).engagement-getVideoMetrics(a).engagement||getVideoMetrics(b).views-getVideoMetrics(a).views);
+
   // Indicateur équilibré : combine le rang en vues et le rang en engagement.
   if(engagementRankedVideos.length){
     const comparableVideos=engagementRankedVideos;
@@ -1493,8 +1496,6 @@ function renderSyncedTikTokPerformance(videos){
     'Plus de vues'
   );
 
-  const engagementRankedVideos=[...videos].filter(video=>getVideoMetrics(video).engagement!==null)
-    .sort((a,b)=>getVideoMetrics(b).engagement-getVideoMetrics(a).engagement||getVideoMetrics(b).views-getVideoMetrics(a).views);
   addRankingSection(
     '💚 Top 5 du meilleur taux d’engagement',
     'Classement selon la part des vues ayant généré des likes, commentaires ou partages. Les vidéos sans vues sont exclues.',
