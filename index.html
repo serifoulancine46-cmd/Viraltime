@@ -845,20 +845,39 @@ passwordForm.addEventListener('submit',async event=>{
 });
 
 // PARAMÈTRES
-function loadSettings(){
+async function loadSettings(){
   const reminderEnabled=localStorage.getItem('viraltime_reminders');
   $('reminderSetting').checked=reminderEnabled!=='false';
   $('timezoneSetting').value='Africa/Abidjan';$('languageSetting').value='fr';
+  try{
+    const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError)throw userError;
+    if(user){
+      const {data,error}=await supabase.from('profiles').select('reminders_enabled').eq('id',user.id).maybeSingle();
+      if(error)throw error;
+      if(data?.reminders_enabled===false){
+        $('reminderSetting').checked=false;
+        localStorage.setItem('viraltime_reminders','false');
+      }
+    }
+  }catch(error){console.warn('Préférence de notifications distante indisponible :',error);}
   if(!('Notification'in window))$('notificationPermissionStatus').textContent='Non disponible';
   else{
     const permission=Notification.permission;
     $('notificationPermissionStatus').textContent=permission==='granted'?'Autorisées':permission==='denied'?'Refusées':'Non autorisées';
   }
 }
-$('saveSettingsBtn').addEventListener('click',()=>{
+$('saveSettingsBtn').addEventListener('click',async()=>{
   try{
-    localStorage.setItem('viraltime_reminders',$('reminderSetting').checked?'true':'false');
-    settingsMessage.textContent='Tes paramètres ont été enregistrés sur cet appareil.';
+    const remindersEnabled=$('reminderSetting').checked;
+    localStorage.setItem('viraltime_reminders',remindersEnabled?'true':'false');
+    const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError)throw userError;
+    if(user){
+      const {error}=await supabase.from('profiles').upsert({id:user.id,reminders_enabled:remindersEnabled},{onConflict:'id'});
+      if(error)throw error;
+    }
+    settingsMessage.textContent='Tes paramètres de rappels ont été enregistrés sur cet appareil et sur ton compte.';
     settingsMessage.classList.remove('hidden');
   }catch(error){
     settingsMessage.textContent='Impossible d’enregistrer les paramètres : '+error.message;
