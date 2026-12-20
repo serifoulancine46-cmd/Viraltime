@@ -24,6 +24,8 @@ self.addEventListener('push', (event) => {
     body: data.body || 'C’est le moment de publier ta vidéo TikTok ! 🚀',
     icon: './icon-192.png',
     badge: './icon-192.png',
+    vibrate: [180, 100, 180, 100, 350],
+    silent: false,
     data: {
       url: './'
     }
