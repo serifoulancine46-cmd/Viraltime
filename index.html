@@ -1304,11 +1304,17 @@ function renderSyncedTikTokPerformance(videos){
     summary.textContent='Aucune vidéo TikTok synchronisée n’a été renvoyée pour le moment.';
     return;
   }
+  const getVideoMetrics=video=>{
+    const views=Math.max(0,Number(video.view_count)||0);
+    const likes=Math.max(0,Number(video.like_count)||0);
+    const comments=Math.max(0,Number(video.comment_count)||0);
+    const shares=Math.max(0,Number(video.share_count)||0);
+    const interactions=likes+comments+shares;
+    return {views,likes,comments,shares,interactions,engagement:views>0?(interactions/views)*100:null};
+  };
   const totals=videos.reduce((sum,video)=>{
-    sum.views+=Number(video.view_count||0);
-    sum.likes+=Number(video.like_count||0);
-    sum.comments+=Number(video.comment_count||0);
-    sum.shares+=Number(video.share_count||0);
+    const m=getVideoMetrics(video);
+    sum.views+=m.views;sum.likes+=m.likes;sum.comments+=m.comments;sum.shares+=m.shares;
     return sum;
   },{views:0,likes:0,comments:0,shares:0});
   const homeTotals={homeTotalViews:totals.views,homeTotalLikes:totals.likes,homeTotalComments:totals.comments,homeTotalShares:totals.shares};
@@ -1319,9 +1325,24 @@ function renderSyncedTikTokPerformance(videos){
     totals.likes.toLocaleString('fr-FR')+' likes · '+
     totals.comments.toLocaleString('fr-FR')+' commentaires · '+
     totals.shares.toLocaleString('fr-FR')+' partages.';
-  videos.forEach(video=>{
+
+  const rankedVideos=[...videos].sort((a,b)=>getVideoMetrics(b).views-getVideoMetrics(a).views);
+  const topVideos=rankedVideos.slice(0,5);
+  const topHeading=document.createElement('h3');
+  topHeading.textContent='🏆 Top '+topVideos.length+' des vidéos les plus vues';
+  topHeading.style.cssText='margin:18px 0 8px;color:#c4a7ff';
+  list.appendChild(topHeading);
+
+  function createVideoCard(video,index,isTop){
+    const metrics=getVideoMetrics(video);
     const item=document.createElement('article');
     item.className='performance-publication';
+    if(isTop){
+      const rank=document.createElement('p');
+      rank.textContent='🏅 '+(index+1)+(index===0?' · Vidéo la plus vue':' · Top 5');
+      rank.style.cssText='font-weight:700;color:#f2c879;margin:0 0 10px';
+      item.appendChild(rank);
+    }
     if(video.cover_image_url){
       const image=document.createElement('img');
       image.src=video.cover_image_url;
@@ -1333,28 +1354,22 @@ function renderSyncedTikTokPerformance(videos){
     const title=document.createElement('h4');
     title.textContent=video.title||video.video_description||'Vidéo TikTok';
     const views=document.createElement('p');
-    views.textContent='👁️ Vues : '+Number(video.view_count||0).toLocaleString('fr-FR');
+    views.textContent='👁️ Vues : '+metrics.views.toLocaleString('fr-FR');
     const likes=document.createElement('p');
-    likes.textContent='❤️ Likes : '+Number(video.like_count||0).toLocaleString('fr-FR');
+    likes.textContent='❤️ Likes : '+metrics.likes.toLocaleString('fr-FR');
     const comments=document.createElement('p');
-    comments.textContent='💬 Commentaires : '+Number(video.comment_count||0).toLocaleString('fr-FR');
+    comments.textContent='💬 Commentaires : '+metrics.comments.toLocaleString('fr-FR');
     const shares=document.createElement('p');
-    shares.textContent='🔄 Partages : '+Number(video.share_count||0).toLocaleString('fr-FR');
-    item.append(title,views,likes,comments,shares);
+    shares.textContent='🔄 Partages : '+metrics.shares.toLocaleString('fr-FR');
+    const engagement=document.createElement('p');
+    engagement.textContent='📈 Taux d’engagement : '+(metrics.engagement===null?'Non calculable (0 vue)':metrics.engagement.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %');
+    engagement.style.cssText='font-weight:700;color:#45d49b;margin-top:9px';
+    item.append(title,views,likes,comments,shares,engagement);
     const dateValue=getTikTokVideoDate(video.create_time);
-    if(dateValue){
-      const date=document.createElement('p');
-      date.className='hours-note';
-      date.textContent='Publiée le '+dateValue.toLocaleString('fr-FR',{
-        timeZone:'Africa/Abidjan',dateStyle:'long',timeStyle:'short'
-      })+' · Heure de Côte d’Ivoire';
-      item.appendChild(date);
-    }else{
-      const date=document.createElement('p');
-      date.className='hours-note';
-      date.textContent='Date de publication non communiquée par TikTok.';
-      item.appendChild(date);
-    }
+    const date=document.createElement('p');
+    date.className='hours-note';
+    date.textContent=dateValue?'Publiée le '+dateValue.toLocaleString('fr-FR',{timeZone:'Africa/Abidjan',dateStyle:'long',timeStyle:'short'})+' · Heure de Côte d’Ivoire':'Date de publication non communiquée par TikTok.';
+    item.appendChild(date);
     if(video.share_url){
       const link=document.createElement('a');
       link.className='tiktok-video-link';
@@ -1365,9 +1380,17 @@ function renderSyncedTikTokPerformance(videos){
       item.appendChild(link);
     }
     list.appendChild(item);
-  });
-}
+  }
 
+  topVideos.forEach((video,index)=>createVideoCard(video,index,true));
+  if(rankedVideos.length>topVideos.length){
+    const otherHeading=document.createElement('h3');
+    otherHeading.textContent='📚 Toutes les autres vidéos';
+    otherHeading.style.cssText='margin:22px 0 8px;color:#c4a7ff';
+    list.appendChild(otherHeading);
+    rankedVideos.slice(5).forEach((video,index)=>createVideoCard(video,index+5,false));
+  }
+}
 async function loadPerformanceData(){
   performanceMessage.classList.add('hidden');
   performancePublication.innerHTML='<option value="">Chargement des publications...</option>';
