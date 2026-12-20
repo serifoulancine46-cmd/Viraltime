@@ -136,6 +136,8 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
 @media(max-width:680px){main:has(#dashboard){padding:0 13px 96px}#dashboard.app-shell{padding-top:8px}.app-main #homePage{gap:13px}.vt-home-topline{align-items:flex-start}.vt-home-topline h1{font-size:21px}.vt-home-brandmark{font-size:14px}.vt-home-brandmark span{width:26px;height:26px}.vt-creator-banner{min-height:190px;padding:19px 17px;border-radius:19px}.vt-banner-copy{max-width:72%}.vt-banner-copy h2{font-size:19px}.vt-banner-copy p{font-size:11px}.vt-banner-art{position:absolute;right:0;bottom:5px;width:120px;height:130px;opacity:.9}.vt-art-phone{right:15px;top:5px;width:73px;height:112px;border-width:5px}.vt-art-phone span{font-size:29px}.vt-art-sun{right:83px;font-size:22px}.vt-art-spark{right:5px;bottom:2px}.vt-account-card{padding:13px!important}.vt-account-summary{gap:9px}.vt-outline-button{padding:8px 9px!important;font-size:10px!important}.vt-account-actions{flex-direction:column}.vt-account-actions button{width:100%;min-width:0}.vt-section-heading h2{font-size:16px}.vt-stat-grid{gap:9px}.vt-stat-card{padding:13px;border-radius:14px}.vt-stat-card strong{font-size:22px}.vt-home-panel{padding:15px}.vt-quick-actions{grid-template-columns:1fr 1fr}.vt-quick-actions button:last-child{grid-column:1/-1}.vt-mobile-nav{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));padding:7px 4px}}
 @media(min-width:681px){.vt-home-dashboard{gap:18px!important}}
 
+
+#enableNotificationsBtn.notifications-active{background:#e7f6ec!important;color:#176b36!important;border:1px solid #9ed7ae!important;}
 </style>
 </head>
 <body>
@@ -889,6 +891,49 @@ $('saveSettingsBtn').addEventListener('click',async()=>{
 const enableNotificationsBtn=$('enableNotificationsBtn');
 const notificationMessage=$('notificationMessage');
 
+function setNotificationsButtonActive(active){
+  if(!enableNotificationsBtn)return;
+  enableNotificationsBtn.disabled=false;
+  enableNotificationsBtn.textContent=active?'✓ Notifications activées':'🔔 Activer les notifications';
+  enableNotificationsBtn.classList.toggle('notifications-active',Boolean(active));
+}
+
+async function refreshNotificationsButtonState(user=null){
+  try{
+    if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){
+      setNotificationsButtonActive(false);
+      return;
+    }
+    if(Notification.permission!=='granted'){
+      setNotificationsButtonActive(false);
+      return;
+    }
+    const currentUser=user||((await supabase.auth.getUser()).data?.user);
+    if(!currentUser){setNotificationsButtonActive(false);return;}
+    const registration=await navigator.serviceWorker.ready;
+    const subscription=await registration.pushManager.getSubscription();
+    if(!subscription){setNotificationsButtonActive(false);return;}
+    const subscriptionJson=subscription.toJSON();
+    const keys=subscriptionJson.keys||{};
+    if(!subscriptionJson.endpoint||!keys.p256dh||!keys.auth){
+      setNotificationsButtonActive(false);
+      return;
+    }
+    const {error}=await supabase.from('push_subscriptions').upsert({
+      user_id:currentUser.id,
+      endpoint:subscriptionJson.endpoint,
+      p256dh:keys.p256dh,
+      auth:keys.auth,
+      updated_at:new Date().toISOString()
+    },{onConflict:'endpoint'});
+    if(error)throw error;
+    setNotificationsButtonActive(true);
+  }catch(error){
+    console.warn('Vérification de l’abonnement aux notifications :',error);
+    setNotificationsButtonActive(false);
+  }
+}
+
 const VAPID_PUBLIC_KEY='BE3_pBs4goHjQWvIsA2lHJasyIecmQRG15SBBrl4EZKgMWevOSH3t0LynDYYc84H85SVCFyBvaFLMur0eQMsVGw';
 
 function urlBase64ToUint8Array(base64String){
@@ -989,12 +1034,15 @@ if(!subscription){
     }
 
     notificationMessage.textContent='Bravo ! Ton téléphone est abonné et le message de test ViralTime a été envoyé.';
+    setNotificationsButtonActive(true);
   }catch(error){
     console.error('Erreur notifications push :',error);
     notificationMessage.textContent='Erreur : '+(error.message||'Impossible d’activer les notifications.');
   }finally{
     enableNotificationsBtn.disabled=false;
-    enableNotificationsBtn.textContent='Activer les notifications';
+    if(enableNotificationsBtn.textContent==='Activation...'){
+      enableNotificationsBtn.textContent='🔔 Activer les notifications';
+    }
     notificationMessage.classList.remove('hidden');
   }
 });
@@ -2198,14 +2246,29 @@ logoutBtn.addEventListener('click',async()=>{
 // VÉRIFIER LA SESSION
 async function checkSession(){
   const {data,error}=await supabase.auth.getSession();
-  if(error){showAuth();return;}
-  if(data.session)showDashboard(data.session.user);else showAuth();
+  if(error){showAuth();setNotificationsButtonActive(false);return;}
+  if(data.session){
+    showDashboard(data.session.user);
+    await refreshNotificationsButtonState(data.session.user);
+  }else{
+    showAuth();
+    setNotificationsButtonActive(false);
+  }
 }
 checkSession();
 
 supabase.auth.onAuthStateChange((event,session)=>{
-  if(session){Promise.resolve().then(()=>showDashboard(session.user));}
-  else if(event==='SIGNED_OUT'){showAuth();displayAvatar(null);}
+  if(session){
+    Promise.resolve().then(async()=>{
+      showDashboard(session.user);
+      await refreshNotificationsButtonState(session.user);
+    });
+  }
+  else if(event==='SIGNED_OUT'){
+    showAuth();
+    displayAvatar(null);
+    setNotificationsButtonActive(false);
+  }
 });
 </script>
 </body>
