@@ -1461,6 +1461,46 @@ function renderSyncedTikTokPerformance(videos){
     'Meilleur engagement'
   );
 
+  // Indicateur équilibré : combine le rang en vues et le rang en engagement.
+  if(engagementRankedVideos.length){
+    const comparableVideos=engagementRankedVideos;
+    const viewOrder=[...comparableVideos].sort((a,b)=>getVideoMetrics(b).views-getVideoMetrics(a).views);
+    const engagementOrder=[...comparableVideos].sort((a,b)=>getVideoMetrics(b).engagement-getVideoMetrics(a).engagement||getVideoMetrics(b).views-getVideoMetrics(a).views);
+    const percentile=(index,total)=>total<=1?100:(1-index/(total-1))*100;
+    const viewScores=new Map(viewOrder.map((video,index)=>[video,percentile(index,viewOrder.length)]));
+    const engagementScores=new Map(engagementOrder.map((video,index)=>[video,percentile(index,engagementOrder.length)]));
+    const winner=[...comparableVideos].map(video=>({
+      video,
+      score:(viewScores.get(video)+engagementScores.get(video))/2
+    })).sort((a,b)=>b.score-a.score||getVideoMetrics(b.video).engagement-getVideoMetrics(a.video).engagement||getVideoMetrics(b.video).views-getVideoMetrics(a.video).views)[0];
+    const winnerSection=document.createElement('section');
+    winnerSection.className='hours-card';
+    winnerSection.style.cssText='margin-top:22px;border:1px solid rgba(69,212,155,.55);background:rgba(69,212,155,.08)';
+    const winnerHeading=document.createElement('h3');
+    winnerHeading.textContent='🏆 Vidéo gagnante';
+    winnerHeading.style.cssText='color:#45d49b;margin-top:0';
+    const winnerTitle=document.createElement('h4');
+    winnerTitle.textContent=winner.video.title||winner.video.video_description||'Vidéo TikTok';
+    const winnerScore=document.createElement('p');
+    winnerScore.style.cssText='font-weight:700;margin:8px 0';
+    winnerScore.textContent='⭐ Score équilibré : '+winner.score.toLocaleString('fr-FR',{maximumFractionDigits:0})+'/100';
+    const winnerMetrics=getVideoMetrics(winner.video);
+    const winnerDetails=document.createElement('p');
+    winnerDetails.textContent='👁️ '+winnerMetrics.views.toLocaleString('fr-FR')+' vues · 📈 '+winnerMetrics.engagement.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' % d’engagement';
+    const winnerNote=document.createElement('p');
+    winnerNote.className='hours-note';
+    winnerNote.textContent=comparableVideos.length===1
+      ? 'Repère provisoire : une seule vidéo avec des vues peut être comparée pour le moment.'
+      : 'Cette vidéo obtient le meilleur équilibre entre son classement en vues et son classement en engagement, parmi les vidéos synchronisées du compte sélectionné. Ce score est un indicateur comparatif, pas une prédiction de viralité.';
+    winnerSection.append(winnerHeading,winnerTitle,winnerScore,winnerDetails,winnerNote);
+    list.appendChild(winnerSection);
+  }else{
+    const winnerNote=document.createElement('p');
+    winnerNote.className='message';
+    winnerNote.textContent='La vidéo gagnante sera identifiée dès qu’au moins une vidéo synchronisée aura des vues et un taux d’engagement calculable.';
+    list.appendChild(winnerNote);
+  }
+
   if(rankedVideos.length>topVideos.length){
     const otherHeading=document.createElement('h3');
     otherHeading.textContent='📚 Toutes les autres vidéos';
