@@ -1381,13 +1381,13 @@ function renderSyncedTikTokPerformance(videos){
   topHeading.style.cssText='margin:18px 0 8px;color:#c4a7ff';
   list.appendChild(topHeading);
 
-  function createVideoCard(video,index,isTop){
+  function createVideoCard(video,index,isTop,targetList=list,rankingLabel=null){
     const metrics=getVideoMetrics(video);
     const item=document.createElement('article');
     item.className='performance-publication';
     if(isTop){
       const rank=document.createElement('p');
-      rank.textContent='🏅 '+(index+1)+(index===0?' · Vidéo la plus vue':' · Top 5');
+      rank.textContent='🏅 '+(index+1)+(rankingLabel?' · '+rankingLabel:(index===0?' · Vidéo la plus vue':' · Top 5'));
       rank.style.cssText='font-weight:700;color:#f2c879;margin:0 0 10px';
       item.appendChild(rank);
     }
@@ -1427,16 +1427,46 @@ function renderSyncedTikTokPerformance(videos){
       link.textContent='Voir sur TikTok ↗';
       item.appendChild(link);
     }
-    list.appendChild(item);
+    targetList.appendChild(item);
   }
 
-  topVideos.forEach((video,index)=>createVideoCard(video,index,true));
+  function addRankingSection(title,description,rankedItems,label){
+    const section=document.createElement('section');
+    section.style.cssText='margin-top:20px';
+    const heading=document.createElement('h3');
+    heading.textContent=title;
+    heading.style.cssText='margin:18px 0 6px;color:#c4a7ff';
+    const note=document.createElement('p');
+    note.className='hours-note';
+    note.textContent=description;
+    const cards=document.createElement('div');
+    section.append(heading,note,cards);
+    list.appendChild(section);
+    rankedItems.slice(0,5).forEach((video,index)=>createVideoCard(video,index,true,cards,label));
+  }
+
+  addRankingSection(
+    '🏆 Top 5 des vidéos les plus vues',
+    'Classement selon le nombre total de vues.',
+    rankedVideos,
+    'Plus de vues'
+  );
+
+  const engagementRankedVideos=[...videos].filter(video=>getVideoMetrics(video).engagement!==null)
+    .sort((a,b)=>getVideoMetrics(b).engagement-getVideoMetrics(a).engagement||getVideoMetrics(b).views-getVideoMetrics(a).views);
+  addRankingSection(
+    '💚 Top 5 du meilleur taux d’engagement',
+    'Classement selon la part des vues ayant généré des likes, commentaires ou partages. Les vidéos sans vues sont exclues.',
+    engagementRankedVideos,
+    'Meilleur engagement'
+  );
+
   if(rankedVideos.length>topVideos.length){
     const otherHeading=document.createElement('h3');
     otherHeading.textContent='📚 Toutes les autres vidéos';
     otherHeading.style.cssText='margin:22px 0 8px;color:#c4a7ff';
     list.appendChild(otherHeading);
-    rankedVideos.slice(5).forEach((video,index)=>createVideoCard(video,index+5,false));
+    rankedVideos.slice(5).forEach((video,index)=>createVideoCard(video,index+5,false,list));
   }
 }
 async function loadPerformanceData(){
