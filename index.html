@@ -138,6 +138,36 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
 
 
 #enableNotificationsBtn.notifications-active{background:#e7f6ec!important;color:#176b36!important;border:1px solid #9ed7ae!important;}
+
+/* CORRECTION ACCESSIBILITE : contraste des cartes violettes */
+.app-main .hours-card h3,
+.app-main .performance-item h3,
+.app-main .performance-publication h4 {
+  color: #f5f1ff !important;
+}
+.app-main .hours-card p,
+.app-main .hours-card .hours-note,
+.app-main .performance-publication p {
+  color: #e2dcef !important;
+}
+.app-main .hours-card .hours-tag {
+  background: #51436f !important;
+  color: #ffffff !important;
+  border: 1px solid #756493;
+  font-weight: 700;
+}
+.app-main .hours-card .account-email {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.app-main .performance-item .performance-value {
+  color: #e4d9ff !important;
+}
+.app-main .hours-card .message,
+.app-main .performance-publication {
+  color: #f5f1ff;
+}
+
 </style>
 </head>
 <body>
@@ -1374,8 +1404,20 @@ function renderSyncedTikTokPerformance(videos){
     totals.comments.toLocaleString('fr-FR')+' commentaires · '+
     totals.shares.toLocaleString('fr-FR')+' partages.';
 
-  const rankedVideos=[...videos].sort((a,b)=>getVideoMetrics(b).views-getVideoMetrics(a).views);
+  // Le classement et la vidéo gagnante travaillent sur un seul jeu de données :
+  // toutes les vidéos jusqu'à 100, sinon les 100 plus vues. Les totaux ci-dessus
+  // continuent de représenter toutes les vidéos synchronisées du compte sélectionné.
+  const analysisVideos=[...videos]
+    .sort((a,b)=>getVideoMetrics(b).views-getVideoMetrics(a).views)
+    .slice(0,100);
+  const rankedVideos=[...analysisVideos];
   const topVideos=rankedVideos.slice(0,5);
+  const analysisNote=document.createElement('p');
+  analysisNote.className='hours-note';
+  analysisNote.textContent=videos.length>100
+    ? 'Analyse du classement : les 100 vidéos les plus vues parmi '+videos.length+' vidéos synchronisées de ce compte. Les totaux généraux incluent toutes les vidéos.'
+    : 'Analyse du classement : les '+analysisVideos.length+' vidéo(s) synchronisée(s) de ce compte.';
+  list.appendChild(analysisNote);
   const topHeading=document.createElement('h3');
   topHeading.textContent='🏆 Top '+topVideos.length+' des vidéos les plus vues';
   topHeading.style.cssText='margin:18px 0 8px;color:#c4a7ff';
@@ -1445,7 +1487,7 @@ function renderSyncedTikTokPerformance(videos){
     rankedItems.slice(0,5).forEach((video,index)=>createVideoCard(video,index,true,cards,label));
   }
 
-  const engagementRankedVideos=[...videos].filter(video=>getVideoMetrics(video).engagement!==null)
+  const engagementRankedVideos=[...analysisVideos].filter(video=>getVideoMetrics(video).engagement!==null)
     .sort((a,b)=>getVideoMetrics(b).engagement-getVideoMetrics(a).engagement||getVideoMetrics(b).views-getVideoMetrics(a).views);
 
   // Indicateur équilibré : combine le rang en vues et le rang en engagement.
@@ -1478,7 +1520,7 @@ function renderSyncedTikTokPerformance(videos){
     winnerNote.className='hours-note';
     winnerNote.textContent=comparableVideos.length===1
       ? 'Repère provisoire : une seule vidéo avec des vues peut être comparée pour le moment.'
-      : 'Cette vidéo obtient le meilleur équilibre entre son classement en vues et son classement en engagement, parmi les vidéos synchronisées du compte sélectionné. Ce score est un indicateur comparatif, pas une prédiction de viralité.';
+      : 'Cette vidéo obtient le meilleur équilibre entre son classement en vues et son classement en engagement, parmi les vidéos retenues pour l’analyse de ce compte. Ce score est un indicateur comparatif, pas une prédiction de viralité.';
     winnerSection.append(winnerHeading,winnerTitle,winnerScore,winnerDetails,winnerNote);
     list.appendChild(winnerSection);
   }else{
@@ -1506,7 +1548,7 @@ function renderSyncedTikTokPerformance(videos){
 
   if(rankedVideos.length>topVideos.length){
     const otherHeading=document.createElement('h3');
-    otherHeading.textContent='📚 Toutes les autres vidéos';
+    otherHeading.textContent='📚 Autres vidéos du groupe analysé';
     otherHeading.style.cssText='margin:22px 0 8px;color:#c4a7ff';
     list.appendChild(otherHeading);
     rankedVideos.slice(5).forEach((video,index)=>createVideoCard(video,index+5,false,list));
