@@ -271,6 +271,13 @@ main:has(#dashboard){max-width:1500px;padding:0 24px 30px}
     </div>
     <p class="vt-data-note">Ces chiffres sont calculés à partir des vidéos TikTok du compte sélectionné. Les saisies manuelles ViralTime restent séparées dans la rubrique Performances.</p>
 
+    <section class="vt-home-panel" style="margin:18px 0" aria-labelledby="homeBestHoursTitle">
+      <div class="vt-panel-title"><div><span class="vt-eyebrow">RECOMMANDATIONS</span><h2 id="homeBestHoursTitle">Mes meilleurs horaires</h2></div><span class="vt-panel-emoji">◷</span></div>
+      <p class="hours-note">Les horaires du compte TikTok actuellement sélectionné.</p>
+      <div id="homeBestHours"><p class="hours-note">Chargement de tes meilleurs horaires...</p></div>
+      <button id="homeOpenHoursBtn" type="button" class="vt-text-link">Voir l’analyse complète →</button>
+    </section>
+
     <div class="vt-home-lower-grid">
       <section class="vt-home-panel vt-progress-panel"><div class="vt-panel-title"><div><span class="vt-eyebrow">TON ESPACE</span><h2>Votre progression</h2></div><span class="vt-panel-emoji">✦</span></div><p>Connecte ton compte TikTok et synchronise tes vidéos pour alimenter tes analyses.</p><div class="vt-progress-track"><span></span></div><div class="vt-progress-foot"><span>Compte et données</span><strong id="homeSetupStatus">À configurer</strong></div><button id="enableNotificationsBtn" type="button" class="vt-soft-button">🔔 Activer les notifications</button><div id="notificationMessage" class="message hidden"></div></section>
       <section class="vt-home-panel vt-quick-panel"><div class="vt-panel-title"><div><span class="vt-eyebrow">RACCOURCIS</span><h2>Actions rapides</h2></div><span class="vt-panel-emoji">⚡</span></div><div class="vt-quick-actions"><button id="openCalendarBtn" type="button"><span>▦</span><b>Planifier une vidéo</b><small>Organiser une publication</small></button><button id="vtQuickStats" type="button"><span>▥</span><b>Voir mes statistiques</b><small>Suivre mes résultats</small></button><button id="vtQuickHours" type="button"><span>◷</span><b>Mes meilleurs horaires</b><small>Choisir un créneau</small></button></div></section>
@@ -689,6 +696,7 @@ const oldVideoForm=$('oldVideoForm'),oldVideoDate=$('oldVideoDate');
 const oldVideoViews=$('oldVideoViews'),saveOldVideoBtn=$('saveOldVideoBtn');
 const oldVideoMessage=$('oldVideoMessage');
 const personalHoursAnalysis=$('personalHoursAnalysis');
+const homeBestHours=$('homeBestHours');
 const audienceHoursAnalysis=$('audienceHoursAnalysis');
 const refreshHoursBtn=$('refreshHoursBtn');
 const accountForm=$('accountForm');
@@ -749,6 +757,7 @@ function showPage(page,manageHistory=true){
   page.classList.remove('hidden');
   currentPage=page;
   if(page===profileOverviewPage)loadProfileOverview();
+  if(page===homePage)loadPersonalHoursAnalysis(homeBestHours);
   if(page===calendarPage)loadPublications();
   if(page===performancePage)loadPerformanceData();
   if(page===hoursPage){loadAudienceHours();loadPersonalHoursAnalysis();}
@@ -1101,6 +1110,7 @@ $('mobileAccountBtn').addEventListener('click',()=>showPage(accountPage));
 $('openHoursBtn').addEventListener('click',()=>showPage(hoursPage));
 $('vtQuickStats')?.addEventListener('click',()=>showPage(performancePage));
 $('vtQuickHours')?.addEventListener('click',()=>showPage(hoursPage));
+$('homeOpenHoursBtn')?.addEventListener('click',()=>showPage(hoursPage));
 $('backHoursBtn').addEventListener('click',navigateBack);
 refreshHoursBtn.addEventListener('click',async()=>{
   await loadAudienceHours();await loadPersonalHoursAnalysis();
@@ -1170,17 +1180,17 @@ publicationForm.addEventListener('submit',async event=>{
 });
 
 async function deleteScheduledPublication(publicationId,deleteButton){
-  const confirmed=window.confirm('Veux-tu vraiment supprimer cette publication programmée ? Si elle contient une vidéo, celle-ci sera également supprimée. Cette action est définitive.');
+  const confirmed=window.confirm('Veux-tu vraiment supprimer cette publication du calendrier ? Cette action est définitive. Si elle contient une vidéo, le fichier sera également supprimé.');
   if(!confirmed)return;
   deleteButton.disabled=true;deleteButton.textContent='Suppression...';
   try{
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError)throw userError;if(!user)throw new Error('Tu dois être connecté pour supprimer une publication.');
     const {data,error}=await supabase.from('publications').delete()
-      .eq('id',publicationId).eq('user_id',user.id).eq('status','programmée')
+      .eq('id',publicationId).eq('user_id',user.id)
       .select('id,video_path').maybeSingle();
     if(error)throw error;
-    if(!data)throw new Error('La publication est introuvable, n’est plus programmée ou ne peut pas être supprimée.');
+    if(!data)throw new Error('La publication est introuvable ou la suppression a été refusée. Actualise le calendrier puis réessaie.');
     if(data.video_path){
       const {error:storageError}=await supabase.storage.from('publication-videos').remove([data.video_path]);
       if(storageError){
@@ -1189,7 +1199,7 @@ async function deleteScheduledPublication(publicationId,deleteButton){
         await loadPublications();return;
       }
     }
-    showPublicationMessage('Publication programmée supprimée avec succès !');await loadPublications();
+    showPublicationMessage('Publication supprimée avec succès !');await loadPublications();
   }catch(error){
     console.error('Erreur de suppression :',error);
     showPublicationMessage('Impossible de supprimer cette publication : '+error.message);
@@ -1239,12 +1249,10 @@ async function loadPublications(){
           item.appendChild(videoError);console.error('Erreur de lecture de la vidéo :',signedError);
         }
       }
-      if(publication.status==='programmée'){
-        const deleteButton=document.createElement('button');deleteButton.type='button';
-        deleteButton.className='delete-btn';deleteButton.textContent='🗑️ Supprimer';
-        deleteButton.addEventListener('click',()=>deleteScheduledPublication(publication.id,deleteButton));
-        item.appendChild(deleteButton);
-      }
+      const deleteButton=document.createElement('button');deleteButton.type='button';
+      deleteButton.className='delete-btn';deleteButton.textContent='🗑️ Supprimer cette publication';
+      deleteButton.addEventListener('click',()=>deleteScheduledPublication(publication.id,deleteButton));
+      item.appendChild(deleteButton);
       publicationsList.appendChild(item);
     }
   }catch(error){
@@ -1787,10 +1795,11 @@ async function loadAudienceHours(){
 // sont nécessaires pour choisir un créneau mesuré.
 // Sinon, repères indépendants : 12h00–14h00 et 18h00–21h00.
 // ======================================
-async function loadPersonalHoursAnalysis(){
-  personalHoursAnalysis.replaceChildren();
-  personalHoursAnalysis.appendChild(createTextElement('div','Analyse de tes publications en cours...','message'));
-  refreshHoursBtn.disabled=true;refreshHoursBtn.textContent='Analyse en cours...';
+async function loadPersonalHoursAnalysis(target=personalHoursAnalysis){
+  const isFullAnalysis=target===personalHoursAnalysis;
+  target.replaceChildren();
+  target.appendChild(createTextElement('div','Analyse de tes publications en cours...','message'));
+  if(isFullAnalysis){refreshHoursBtn.disabled=true;refreshHoursBtn.textContent='Analyse en cours...';}
   try{
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError)throw userError;
@@ -1869,7 +1878,7 @@ async function loadPersonalHoursAnalysis(){
       });
     }
 
-    personalHoursAnalysis.replaceChildren();
+    target.replaceChildren();
     const ranked=hourGroups.filter(group=>group.statsCount>0).map(group=>({
       ...group,
       averageViews:group.views/group.statsCount,
@@ -1886,13 +1895,13 @@ async function loadPersonalHoursAnalysis(){
     summary.appendChild(createTextElement('p','Publications avec statistiques exploitables : '+statsCount));
     summary.appendChild(createTextElement('p','Comparaison des 24 heures, toutes les journées réunies.'));
     summary.appendChild(createTextElement('p','Fuseau horaire utilisé : '+analysisTimeZone+(audienceCountry?' · audience : '+audienceCountry:' · heure de Côte d’Ivoire par défaut')+'.','hours-note'));
-    if(useTikTokData)summary.appendChild(createTextElement('p','Source : vidéos et statistiques récupérées automatiquement depuis le compte TikTok sélectionné.','hours-note'));
-    if(tiktokStatsUnavailable)summary.appendChild(createTextElement('p','La synchronisation TikTok n’a pas pu être actualisée. Les dernières données disponibles sont utilisées si elles existent.','hours-note'));
-    if(statsUnavailable)summary.appendChild(createTextElement('p','Les statistiques des publications ViralTime ne sont pas accessibles actuellement.','hours-note'));
-    if(excludedUnknownTime)summary.appendChild(createTextElement('p',excludedUnknownTime+' ancienne(s) vidéo(s) exclue(s), car leur heure réelle est inconnue.','hours-note'));
-    personalHoursAnalysis.appendChild(summary);
+    if(isFullAnalysis&&useTikTokData)summary.appendChild(createTextElement('p','Source : vidéos et statistiques récupérées automatiquement depuis le compte TikTok sélectionné.','hours-note'));
+    if(isFullAnalysis&&tiktokStatsUnavailable)summary.appendChild(createTextElement('p','La synchronisation TikTok n’a pas pu être actualisée. Les dernières données disponibles sont utilisées si elles existent.','hours-note'));
+    if(isFullAnalysis&&statsUnavailable)summary.appendChild(createTextElement('p','Les statistiques des publications ViralTime ne sont pas accessibles actuellement.','hours-note'));
+    if(isFullAnalysis&&excludedUnknownTime)summary.appendChild(createTextElement('p',excludedUnknownTime+' ancienne(s) vidéo(s) exclue(s), car leur heure réelle est inconnue.','hours-note'));
+    if(isFullAnalysis)target.appendChild(summary);
 
-    personalHoursAnalysis.appendChild(createTextElement('h3','🎯 Tes meilleures heures de publication'));
+    if(isFullAnalysis)target.appendChild(createTextElement('h3','🎯 Tes meilleures heures de publication'));
     if(ranked.length){
       ranked.slice(0,3).forEach((group,index)=>{
         const card=document.createElement('div');card.className='hours-card';
@@ -1902,40 +1911,41 @@ async function loadPersonalHoursAnalysis(){
         card.appendChild(createTextElement('p','❤️ Likes moyens : '+Math.round(group.averageLikes).toLocaleString('fr-FR'),'hours-note'));
         card.appendChild(createTextElement('p','💬 Commentaires moyens : '+Math.round(group.averageComments).toLocaleString('fr-FR')+' · 🔄 Partages moyens : '+Math.round(group.averageShares).toLocaleString('fr-FR'),'hours-note'));
         card.appendChild(createTextElement('p',confidence,'hours-note'));
-        personalHoursAnalysis.appendChild(card);
+        target.appendChild(card);
       });
-      personalHoursAnalysis.appendChild(createTextElement('p','Les heures sont comparées individuellement (00h à 23h), sans regrouper les journées ni imposer de créneau de deux heures. Une seule vidéo peut déjà donner un premier indice.','hours-note'));
-      personalHoursAnalysis.appendChild(createTextElement('p','Les moyennes observées ne prouvent pas qu’une heure provoque davantage de vues et ne garantissent pas la visibilité future.','hours-note'));
+      if(isFullAnalysis)target.appendChild(createTextElement('p','Les heures sont comparées individuellement (00h à 23h), sans regrouper les journées ni imposer de créneau de deux heures. Une seule vidéo peut déjà donner un premier indice.','hours-note'));
+      if(isFullAnalysis)target.appendChild(createTextElement('p','Les moyennes observées ne prouvent pas qu’une heure provoque davantage de vues et ne garantissent pas la visibilité future.','hours-note'));
     }else{
-      personalHoursAnalysis.appendChild(createTextElement('p','Pas encore assez de vidéos avec statistiques pour dégager une heure personnalisée.','hours-note'));
+      target.appendChild(createTextElement('p','Pas encore assez de vidéos avec statistiques pour dégager une heure personnalisée.','hours-note'));
     }
 
     // Repères généraux affichés séparément des résultats personnels lorsque l’échantillon est faible.
     const limitedEvidence=statsCount<5||ranked.length<2;
     if(limitedEvidence){
       const referenceHours=[8,10,13,17,19];
-      personalHoursAnalysis.appendChild(createTextElement('h3','🧭 Heures de référence à tester'));
-      personalHoursAnalysis.appendChild(createTextElement('p','En attendant des données personnelles suffisantes, voici des heures de test indicatives, adaptées au fuseau de ton audience. Elles ne proviennent pas de tes statistiques TikTok.','hours-note'));
+      if(isFullAnalysis)target.appendChild(createTextElement('h3','🧭 Heures de référence à tester'));
+      else target.appendChild(createTextElement('p','Pas encore assez de données personnelles : voici des horaires généraux à tester.','hours-note'));
+      if(isFullAnalysis)target.appendChild(createTextElement('p','En attendant des données personnelles suffisantes, voici des heures de test indicatives, adaptées au fuseau de ton audience. Elles ne proviennent pas de tes statistiques TikTok.','hours-note'));
       referenceHours.forEach(hour=>{
         const card=document.createElement('div');card.className='hours-card';
         card.appendChild(createTextElement('h3',formatHour(hour)));
-        card.appendChild(createTextElement('p','Heure de référence · à tester','hours-note'));
-        personalHoursAnalysis.appendChild(card);
+        if(isFullAnalysis)card.appendChild(createTextElement('p','Heure de référence · à tester','hours-note'));
+        target.appendChild(card);
       });
     }
-    personalHoursAnalysis.appendChild(createTextElement('h3','📌 Autres heures observées'));
+    if(isFullAnalysis)target.appendChild(createTextElement('h3','📌 Autres heures observées'));
     const observed=hourGroups.filter(group=>group.count>0).sort((a,b)=>a.hour-b.hour);
     if(observed.length){
-      observed.forEach(group=>personalHoursAnalysis.appendChild(createTextElement('p',formatHour(group.hour)+' · '+group.count+' publication(s), dont '+group.statsCount+' avec statistiques','hours-note')));
+      if(isFullAnalysis)observed.forEach(group=>target.appendChild(createTextElement('p',formatHour(group.hour)+' · '+group.count+' publication(s), dont '+group.statsCount+' avec statistiques','hours-note')));
     }else{
-      personalHoursAnalysis.appendChild(createTextElement('p','Aucune heure de publication connue pour le moment. Tu peux commencer à publier sans attendre que ViralTime dispose d’un historique.','hours-note'));
+      target.appendChild(createTextElement('p',isFullAnalysis?'Aucune heure de publication connue pour le moment. Tu peux commencer à publier sans attendre que ViralTime dispose d’un historique.':'Aucune heure personnelle disponible pour le moment.','hours-note'));
     }
   }catch(error){
     console.error('Erreur analyse des horaires :',error);
-    personalHoursAnalysis.replaceChildren();
-    personalHoursAnalysis.appendChild(createTextElement('div','Impossible de réaliser ton analyse : '+error.message,'message'));
+    target.replaceChildren();
+    target.appendChild(createTextElement('div','Impossible de réaliser ton analyse : '+error.message,'message'));
   }finally{
-    refreshHoursBtn.disabled=false;refreshHoursBtn.textContent='Actualiser mon analyse';
+    if(isFullAnalysis){refreshHoursBtn.disabled=false;refreshHoursBtn.textContent='Actualiser mon analyse';}
   }
 }
 
@@ -2161,6 +2171,7 @@ async function syncTikTokVideos(){
     renderSyncedTikTokPerformance(videos);
     tiktokVideosMessage.textContent=(result.count||videos.length)+' vidéo(s) accessibles synchronisées. '+(result.selection==='top_100_by_views'?'Les 100 vidéos les plus vues sont affichées pour l’analyse.':'Toutes les vidéos récupérées sont affichées pour l’analyse.')+(result.scan_complete?'':' Le parcours a atteint sa limite de sécurité ; appuie à nouveau pour continuer.');
     await loadPersonalHoursAnalysis();
+    if(!homePage.classList.contains('hidden'))await loadPersonalHoursAnalysis(homeBestHours);
   }catch(error){
     console.error('Erreur de synchronisation des vidéos TikTok :',error);
     ['homeTotalViews','homeTotalLikes','homeTotalComments','homeTotalShares'].forEach(id=>{const node=$(id);if(node)node.textContent='—';});
